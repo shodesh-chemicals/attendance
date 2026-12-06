@@ -506,6 +506,21 @@
       color: var(--late-text) !important;
       font-weight: 600;
     }
+    tr.person-group-header td {
+      background: #162032 !important;
+      color: #93c5fd !important;
+      font-weight: 700;
+      font-size: 12px;
+      border-top: 1.5px solid #3b82f6;
+      border-bottom: 1px solid #2d3a4b;
+    }
+    tr.person-group-subtotal td {
+      background: #111827 !important;
+      color: #e2e8f0 !important;
+      font-weight: 700;
+      font-size: 11.5px;
+      border-bottom: 1.5px solid #334155;
+    }
     .badge {
       display: inline-block;
       padding: 2px 7px;
@@ -581,13 +596,16 @@
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
       }
-      body {
+      html, body {
         counter-reset: page 1;
         background: #ffffff !important;
         padding: 0 !important;
+        margin: 0 !important;
         color: #0f172a !important;
         font-family: Arial, Helvetica, sans-serif !important;
         font-size: 9.5px;
+        height: auto !important;
+        overflow: visible !important;
       }
       .no-print, .nav-tabs, .sub-tabs, .top-banner, .auth-overlay,
       #employeesView, #contactsView, #leaveView,
@@ -597,7 +615,6 @@
         display: none !important;
       }
 
-      /* Prevent row splitting across pages & repeat header row */
       thead {
         display: table-header-group !important;
       }
@@ -606,7 +623,6 @@
         page-break-inside: avoid !important;
       }
 
-      /* Ensure clean logo rendering with zero corner clipping */
       .print-only-header img,
       .pattern-print-header img {
         display: block !important;
@@ -621,6 +637,24 @@
         margin: 0 !important;
         box-shadow: none !important;
         clip-path: none !important;
+      }
+
+      .report-print-meta-bar {
+        display: flex !important;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 12px;
+        padding-top: 6px;
+        border-top: 1px solid #94a3b8;
+        font-family: Arial, Helvetica, sans-serif !important;
+        font-size: 8.2px;
+        font-weight: 600;
+        color: #0f172a;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      .report-print-meta-bar .page-num-auto::after {
+        content: "Page " counter(page);
       }
 
       /* Late & Absent Pattern Print */
@@ -656,23 +690,6 @@
         font-weight: 700;
         color: #0f172a;
       }
-      body.print-active-pattern .pattern-print-footer {
-        display: flex !important;
-        align-items: center;
-        justify-content: space-between;
-        position: fixed;
-        bottom: 0;
-        left: 0;
-        right: 0;
-        border-top: 1px solid #cbd5e1;
-        padding-top: 4px;
-        background: #ffffff !important;
-        font-size: 8px;
-        color: #0f172a;
-      }
-      body.print-active-pattern .pattern-print-footer .page-num-auto::after {
-        content: "Page " counter(page);
-      }
 
       /* Individual Attendance Print */
       body.print-active-individual #individualSubView,
@@ -695,23 +712,6 @@
         margin-bottom: 8px;
         font-size: 8.5px;
         color: #0f172a;
-      }
-      body.print-active-individual .pattern-print-footer {
-        display: flex !important;
-        align-items: center;
-        justify-content: space-between;
-        position: fixed;
-        bottom: 0;
-        left: 0;
-        right: 0;
-        border-top: 1px solid #cbd5e1;
-        padding-top: 4px;
-        background: #ffffff !important;
-        font-size: 8px;
-        color: #0f172a;
-      }
-      body.print-active-individual .pattern-print-footer .page-num-auto::after {
-        content: "Page " counter(page);
       }
 
       .container, .card, .sw-window, .sw-window-body, .workspace-main, #attendanceView {
@@ -777,6 +777,18 @@
         color: #0f172a !important;
         font-weight: 700 !important;
       }
+      tr.person-group-header td {
+        background: #e2e8f0 !important;
+        color: #0f172a !important;
+        font-weight: 700 !important;
+        border-top: 1.2px solid #475569 !important;
+      }
+      tr.person-group-subtotal td {
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        font-weight: 700 !important;
+        border-bottom: 1.2px solid #64748b !important;
+      }
       .badge-absent {
         background: #dc2626 !important;
         color: #ffffff !important;
@@ -808,7 +820,7 @@
       body.print-active-individual .print-only-footer {
         display: block !important;
         margin-top: 12px;
-        margin-bottom: 18px;
+        margin-bottom: 8px;
         page-break-inside: avoid;
         font-family: Arial, Helvetica, sans-serif !important;
         font-size: 8.8px;
@@ -990,7 +1002,7 @@
           <div style="margin-top:4px; font-style:italic; color:#334155;">This document has been produced electronically and is valid without a signature.</div>
         </div>
 
-        <div class="pattern-print-footer">
+        <div class="report-print-meta-bar">
           <span id="indPrintLeftFooter">Printed: —</span>
           <span class="page-num-auto"></span>
         </div>
@@ -1017,7 +1029,7 @@
 
           <div class="no-print">
             <h2>Late &amp; Absent Pattern</h2>
-            <p class="subtitle">Serial list of Late and Absent dates in chronological order. Absent rows appear in red with white font; Late rows appear in yellow with black font.</p>
+            <p class="subtitle">Grouped person-wise in chronological order (each person's Late &amp; Absent records appear together with their Late/Absent count). Absent rows appear in red with white font; Late rows appear in yellow with black font.</p>
 
             <div class="controls-row" style="border-top:none; padding-top:6px; margin-top:8px;">
               <label class="field-label" for="patFromDate" style="margin:0;">From:</label>
@@ -1052,7 +1064,7 @@
 
           <div id="patternReportWrap" style="margin-top:16px;"></div>
 
-          <div class="pattern-print-footer">
+          <div class="report-print-meta-bar">
             <span id="patPrintLeftFooter">Printed: —</span>
             <span class="page-num-auto"></span>
           </div>
@@ -1590,6 +1602,7 @@
     for (let i = leaveRecords.length - 1; i >= 0; i--) {
       const rec = leaveRecords[i];
       if (rec.status !== "Approved") continue;
+      if (rec.isSeed) continue;
       const recKey = normalizeEmpKey(rec.empId, rec.empName);
       const recNameNorm = String(rec.empName || "").trim().toLowerCase();
       const sameEmp = (targetKey && recKey && targetKey === recKey) || (targetNameNorm && recNameNorm && targetNameNorm === recNameNorm);
@@ -1598,9 +1611,19 @@
     return null;
   }
 
+  function hasPunchInTime(inTimeStr) {
+    const t = String(inTimeStr || "").trim();
+    return Boolean(t && t !== "00:00:00" && t !== "0:00:00" && t !== "—" && t !== "-");
+  }
+
   function applyApprovedLeavesToRow(row, dateStr) {
     const leaveHit = getApprovedLeaveForDate(row.ID, row.Name, dateStr);
     if (!leaveHit) return row;
+    const currentStatus = norm(row.Status || "");
+    const punchedIn = hasPunchInTime(row.In_Time);
+    if (currentStatus === "present" || currentStatus === "late" || punchedIn) {
+      return row;
+    }
     const labelStatus = leaveHit.leaveType || "casual leave";
     const reasonText = leaveHit.reason ? `${leaveHit.leaveType}: ${leaveHit.reason}` : `${leaveHit.leaveType}`;
     const refPart = leaveHit.reference ? ` [Ref: ${leaveHit.reference}]` : "";
@@ -1626,14 +1649,22 @@
       if (Array.isArray(dayRec.staff)) {
         dayRec.staff = dayRec.staff.map(r => {
           const hit = getApprovedLeaveForDate(r.ID, r.Name, d);
-          if (hit) { changedInDay = true; return applyApprovedLeavesToRow(r, d); }
+          const currentStatus = norm(r.Status || "");
+          if (hit && currentStatus !== "present" && currentStatus !== "late" && !hasPunchInTime(r.In_Time)) {
+            changedInDay = true;
+            return applyApprovedLeavesToRow(r, d);
+          }
           return r;
         });
       }
       if (Array.isArray(dayRec.labour)) {
         dayRec.labour = dayRec.labour.map(r => {
           const hit = getApprovedLeaveForDate(r.ID, r.Name, d);
-          if (hit) { changedInDay = true; return applyApprovedLeavesToRow(r, d); }
+          const currentStatus = norm(r.Status || "");
+          if (hit && currentStatus !== "present" && currentStatus !== "late" && !hasPunchInTime(r.In_Time)) {
+            changedInDay = true;
+            return applyApprovedLeavesToRow(r, d);
+          }
           return r;
         });
       }
@@ -1654,7 +1685,7 @@
     else if (activeAttendanceSubTab === "pattern") renderLateAbsentPattern();
 
     document.getElementById("leaveSaveMsg").textContent =
-      `Synced approved leave entries across ${updatedEntries} saved attendance date(s) and active report tables.`;
+      `Synced approved leave entries across ${updatedEntries} saved attendance date(s) (preserving present/punched rows).`;
   }
 
   function addLeaveApplication() {
@@ -1699,7 +1730,7 @@
     if (status === "Approved") {
       syncApprovedLeavesToSavedAttendance();
       document.getElementById("leaveSaveMsg").textContent =
-        `Approved ${leaveType} (${days}d) saved for ${emp.name} and auto-synced with attendance.`;
+        `Approved ${leaveType} (${days}d) saved for ${emp.name} and synced with absent/leave attendance rows.`;
     } else {
       document.getElementById("leaveSaveMsg").textContent =
         `${leaveType} (${days}d) saved with status "${status}" for ${emp.name}.`;
@@ -2209,6 +2240,7 @@
           else if (st === "absent") absentCount++;
 
           events.push({
+            personKey: normalizeEmpKey(r.ID, r.Name),
             isoDate: d,
             date: formatDateDDMMYYYY(d),
             id: r.ID || "N/A",
@@ -2224,16 +2256,50 @@
       }
     }
 
-    const isSinglePersonMode = (selectedPersonKey && selectedPersonKey !== "__ALL__") || Boolean(searchQuery);
+    const groupMap = new Map();
+    for (const ev of events) {
+      const gKey = ev.personKey || `${ev.id}_${ev.name}`.toLowerCase();
+      if (!groupMap.has(gKey)) {
+        groupMap.set(gKey, {
+          key: gKey,
+          id: ev.id,
+          name: ev.name,
+          designation: ev.designation,
+          department: ev.department,
+          lateCount: 0,
+          absentCount: 0,
+          items: []
+        });
+      }
+      const grp = groupMap.get(gKey);
+      if (ev.status === "late") grp.lateCount++;
+      else if (ev.status === "absent") grp.absentCount++;
+      grp.items.push(ev);
+    }
+
+    const personGroups = [...groupMap.values()].sort((a, b) => String(a.name).localeCompare(String(b.name)));
+    for (const grp of personGroups) {
+      grp.items.sort((a, b) => String(a.isoDate).localeCompare(String(b.isoDate)));
+    }
+
+    const groupedEvents = [];
+    for (const grp of personGroups) {
+      for (const it of grp.items) {
+        groupedEvents.push(it);
+      }
+    }
+
+    const isSinglePersonMode = personGroups.length === 1 || ((selectedPersonKey && selectedPersonKey !== "__ALL__") || Boolean(searchQuery));
     const singlePersonLabel = selectedPersonKey && selectedPersonKey !== "__ALL__"
       ? (document.getElementById("patPersonSelect")?.selectedOptions?.[0]?.textContent || selectedPersonKey)
-      : (searchQuery ? `Search: "${searchQuery}"` : "");
+      : (searchQuery ? `Search: "${searchQuery}"` : (personGroups.length === 1 ? `${personGroups[0].id} — ${personGroups[0].name}` : ""));
 
     return {
       fromDate,
       toDate,
       dayKeys,
-      events,
+      events: groupedEvents,
+      personGroups,
       lateCount,
       absentCount,
       isSinglePersonMode,
@@ -2251,7 +2317,7 @@
     const periodText = `Late & Absent Period: ${fromFmt} - ${toFmt}`;
     const periodEl = document.getElementById("patPrintPeriodLine");
     if (periodEl) {
-      periodEl.textContent = data.isSinglePersonMode
+      periodEl.textContent = data.isSinglePersonMode && data.singlePersonLabel
         ? `${periodText}   |   ${data.singlePersonLabel}`
         : periodText;
     }
@@ -2261,14 +2327,14 @@
       return;
     }
 
-    const { events, lateCount, absentCount, isSinglePersonMode, singlePersonLabel } = data;
+    const { personGroups, lateCount, absentCount, isSinglePersonMode, singlePersonLabel } = data;
 
     let html = `
       <div class="stats">
+        <div class="stat-pill">Persons: ${personGroups.length}</div>
         <div class="stat-pill">Total Late: ${lateCount}</div>
         <div class="stat-pill">Total Absent: ${absentCount}</div>
-        <div class="stat-pill">Total Rows: ${events.length}</div>
-        ${isSinglePersonMode ? `<div class="stat-pill">Person: ${escapeAttr(singlePersonLabel)}</div>` : ""}
+        ${isSinglePersonMode && singlePersonLabel ? `<div class="stat-pill">Person: ${escapeAttr(singlePersonLabel)}</div>` : ""}
       </div>
       <div class="table-responsive">
         <table>
@@ -2289,23 +2355,37 @@
           <tbody>
     `;
 
-    if (!events.length) {
+    if (!personGroups.length) {
       html += `<tr><td colspan="10" style="text-align:center; color:#94a3b8;">No Late or Absent records found in the selected period.</td></tr>`;
     } else {
-      events.forEach((r, idx) => {
-        const rowClass = r.status === "absent" ? "row-absent" : "row-late";
+      let serialNo = 0;
+      personGroups.forEach((grp, gIdx) => {
         html += `
-          <tr class="${rowClass}">
-            <td>${idx + 1}</td>
-            <td>${escapeAttr(r.date)}</td>
-            <td>${escapeAttr(r.id)}</td>
-            <td>${escapeAttr(r.name)}</td>
-            <td>${escapeAttr(r.designation)}</td>
-            <td>${escapeAttr(r.department)}</td>
-            <td>${escapeAttr(r.inTime)}</td>
-            <td>${escapeAttr(r.lateTime)}</td>
-            <td>${statusBadge(r.status)}</td>
-            <td>${escapeAttr(r.remarks || "—")}</td>
+          <tr class="person-group-header">
+            <td colspan="10">${gIdx + 1}. ${escapeAttr(grp.name)} (${escapeAttr(grp.id)}) — ${escapeAttr(grp.designation)} | Late: ${grp.lateCount} | Absent: ${grp.absentCount}</td>
+          </tr>
+        `;
+        grp.items.forEach((r) => {
+          serialNo++;
+          const rowClass = r.status === "absent" ? "row-absent" : "row-late";
+          html += `
+            <tr class="${rowClass}">
+              <td>${serialNo}</td>
+              <td>${escapeAttr(r.date)}</td>
+              <td>${escapeAttr(r.id)}</td>
+              <td>${escapeAttr(r.name)}</td>
+              <td>${escapeAttr(r.designation)}</td>
+              <td>${escapeAttr(r.department)}</td>
+              <td>${escapeAttr(r.inTime)}</td>
+              <td>${escapeAttr(r.lateTime)}</td>
+              <td>${statusBadge(r.status)}</td>
+              <td>${escapeAttr(r.remarks || "—")}</td>
+            </tr>
+          `;
+        });
+        html += `
+          <tr class="person-group-subtotal">
+            <td colspan="10" style="text-align:right;">Subtotal for ${escapeAttr(grp.name)}: Late = ${grp.lateCount} &nbsp;|&nbsp; Absent = ${grp.absentCount} &nbsp;|&nbsp; Total = ${grp.items.length}</td>
           </tr>
         `;
       });
@@ -2322,29 +2402,43 @@
       return;
     }
 
-    const { fromDate, toDate, events, lateCount, absentCount, isSinglePersonMode, singlePersonLabel } = data;
-    const rows = events.map((r, i) => ({
-      SL: i + 1,
-      Date: r.date,
-      ID: r.id,
-      Name: r.name,
-      Designation: r.designation,
-      Department: r.department,
-      "In Time": r.inTime,
-      "Late Time": r.lateTime,
-      Status: r.status.toUpperCase(),
-      Remarks: r.remarks || ""
-    }));
+    const { fromDate, toDate, personGroups, lateCount, absentCount, isSinglePersonMode, singlePersonLabel } = data;
+    const rows = [];
+    let sl = 0;
+    for (const grp of personGroups) {
+      for (const r of grp.items) {
+        sl++;
+        rows.push({
+          SL: sl,
+          Date: r.date,
+          ID: r.id,
+          Name: r.name,
+          Designation: r.designation,
+          Department: r.department,
+          "In Time": r.inTime,
+          "Late Time": r.lateTime,
+          Status: r.status.toUpperCase(),
+          Remarks: r.remarks || ""
+        });
+      }
+      rows.push({
+        SL: `Subtotal (${grp.id})`,
+        Name: grp.name,
+        "In Time": `Late: ${grp.lateCount}`,
+        "Late Time": `Absent: ${grp.absentCount}`,
+        Status: `Total: ${grp.items.length}`
+      });
+    }
     rows.push({});
     rows.push({
-      SL: "Summary",
+      SL: "Grand Summary",
       Date: `${formatDateDDMMYYYY(fromDate)} - ${formatDateDDMMYYYY(toDate)}`,
-      Name: isSinglePersonMode ? singlePersonLabel : "All",
+      Name: isSinglePersonMode ? singlePersonLabel : `All (${personGroups.length} Persons)`,
       "In Time": `Total Late: ${lateCount}`,
       "Late Time": `Total Absent: ${absentCount}`
     });
 
-    const suffix = isSinglePersonMode ? "_Single_Person" : "";
+    const suffix = isSinglePersonMode ? "_Single_Person" : "_Person_Wise";
     downloadExcel(rows, `Late_Absent_Pattern${suffix}_${fromDate}_to_${toDate}.xlsx`);
   }
 
@@ -2355,7 +2449,7 @@
       return;
     }
 
-    const { fromDate, toDate, events, lateCount, absentCount, isSinglePersonMode, singlePersonLabel } = data;
+    const { fromDate, toDate, personGroups, lateCount, absentCount, isSinglePersonMode, singlePersonLabel } = data;
     const logoInfo = await loadLogoDataUrl();
     const printedAtText = formatPrintTimestamp(new Date());
     const { jsPDF } = window.jspdf;
@@ -2379,7 +2473,7 @@
     doc.setFont("arial", "bold");
     doc.setFontSize(8.8);
     doc.setTextColor(15, 23, 42);
-    const periodStr = `Late & Absent Period: ${formatDateDDMMYYYY(fromDate)} - ${formatDateDDMMYYYY(toDate)}${isSinglePersonMode ? "   |   " + singlePersonLabel : ""}`;
+    const periodStr = `Late & Absent Period: ${formatDateDDMMYYYY(fromDate)} - ${formatDateDDMMYYYY(toDate)}${isSinglePersonMode && singlePersonLabel ? "   |   " + singlePersonLabel : ""}`;
     doc.text(periodStr, leftMargin, 22.8);
 
     if (logoInfo && logoInfo.dataUrl) {
@@ -2390,12 +2484,37 @@
       doc.addImage(logoInfo.dataUrl, "PNG", pageWidth - rightMargin - drawW, 10.5, drawW, drawH);
     }
 
-    const bodyRows = events.length
-      ? events.map((r, i) => [
-          String(i + 1), r.date, r.id, r.name, r.designation, r.department,
-          r.inTime, r.lateTime, r.status.toUpperCase(), r.remarks || ""
-        ])
-      : [["—", "—", "—", "No Late or Absent records in selected period", "", "", "", "", "", ""]];
+    const bodyRows = [];
+    const rowMeta = [];
+    let sl = 0;
+
+    if (!personGroups.length) {
+      bodyRows.push(["—", "—", "—", "No Late or Absent records in selected period", "", "", "", "", "", ""]);
+      rowMeta.push({ type: "empty" });
+    } else {
+      personGroups.forEach((grp, gIdx) => {
+        bodyRows.push([{
+          content: `${gIdx + 1}. ${grp.name} (${grp.id}) — ${grp.designation}  |  Late: ${grp.lateCount}  |  Absent: ${grp.absentCount}`,
+          colSpan: 10
+        }]);
+        rowMeta.push({ type: "groupHeader" });
+
+        for (const r of grp.items) {
+          sl++;
+          bodyRows.push([
+            String(sl), r.date, r.id, r.name, r.designation, r.department,
+            r.inTime, r.lateTime, r.status.toUpperCase(), r.remarks || ""
+          ]);
+          rowMeta.push({ type: "item", status: r.status });
+        }
+
+        bodyRows.push([{
+          content: `Subtotal for ${grp.name}: Late = ${grp.lateCount}  |  Absent = ${grp.absentCount}  |  Total = ${grp.items.length}`,
+          colSpan: 10
+        }]);
+        rowMeta.push({ type: "subtotal" });
+      });
+    }
 
     doc.autoTable({
       startY: 27.5,
@@ -2417,23 +2536,33 @@
         fontStyle: "bold"
       },
       didParseCell: function (hookData) {
-        if (hookData.section === "body" && events[hookData.row.index]) {
-          const st = events[hookData.row.index].status;
-          if (st === "absent") {
-            hookData.cell.styles.fillColor = [220, 38, 38];
-            hookData.cell.styles.textColor = [255, 255, 255];
-            hookData.cell.styles.fontStyle = "bold";
-          } else if (st === "late") {
-            hookData.cell.styles.fillColor = [250, 204, 21];
+        if (hookData.section === "body" && rowMeta[hookData.row.index]) {
+          const meta = rowMeta[hookData.row.index];
+          if (meta.type === "groupHeader") {
+            hookData.cell.styles.fillColor = [226, 232, 240];
             hookData.cell.styles.textColor = [15, 23, 42];
             hookData.cell.styles.fontStyle = "bold";
+          } else if (meta.type === "subtotal") {
+            hookData.cell.styles.fillColor = [248, 250, 252];
+            hookData.cell.styles.textColor = [15, 23, 42];
+            hookData.cell.styles.fontStyle = "bold";
+          } else if (meta.type === "item") {
+            if (meta.status === "absent") {
+              hookData.cell.styles.fillColor = [220, 38, 38];
+              hookData.cell.styles.textColor = [255, 255, 255];
+              hookData.cell.styles.fontStyle = "bold";
+            } else if (meta.status === "late") {
+              hookData.cell.styles.fillColor = [250, 204, 21];
+              hookData.cell.styles.textColor = [15, 23, 42];
+              hookData.cell.styles.fontStyle = "bold";
+            }
           }
         }
       },
       margin: { left: leftMargin, right: rightMargin, top: 18, bottom: 22 }
     });
 
-    const summaryLine = `Total Late: ${lateCount}   |   Total Absent: ${absentCount}   |   Total Records: ${events.length}`;
+    const summaryLine = `Persons: ${personGroups.length}   |   Total Late: ${lateCount}   |   Total Absent: ${absentCount}`;
     let afterY = (doc.lastAutoTable && doc.lastAutoTable.finalY) ? doc.lastAutoTable.finalY + 5 : 38;
     if (afterY > pageHeight - 22) { doc.addPage("a4", "portrait"); afterY = 18; }
     drawInlineSummaryLineInPDF(doc, summaryLine, pageWidth, leftMargin, rightMargin, afterY);
@@ -2448,7 +2577,7 @@
       doc.text(`Page ${p} of ${totalPages}`, pageWidth - rightMargin, pageHeight - 7.2, { align: "right" });
     }
 
-    const suffix = isSinglePersonMode ? "_Single_Person" : "";
+    const suffix = isSinglePersonMode ? "_Single_Person" : "_Person_Wise";
     doc.save(`Late_Absent_Pattern${suffix}_${fromDate}_to_${toDate}.pdf`);
   }
 
