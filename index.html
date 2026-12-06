@@ -575,13 +575,14 @@
     @media print {
       @page {
         size: A4 portrait;
-        margin: 12mm 12mm 16mm 12mm;
+        margin: 12mm 14mm 18mm 14mm;
       }
       * {
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
       }
       body {
+        counter-reset: page 1;
         background: #ffffff !important;
         padding: 0 !important;
         color: #0f172a !important;
@@ -596,6 +597,32 @@
         display: none !important;
       }
 
+      /* Prevent row splitting across pages & repeat header row */
+      thead {
+        display: table-header-group !important;
+      }
+      tr, tbody tr, td, th {
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+      }
+
+      /* Ensure clean logo rendering with zero corner clipping */
+      .print-only-header img,
+      .pattern-print-header img {
+        display: block !important;
+        height: 44px !important;
+        width: auto !important;
+        max-width: 130px !important;
+        object-fit: contain !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+        border: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+        clip-path: none !important;
+      }
+
       /* Late & Absent Pattern Print */
       body.print-active-pattern #patternSubView,
       body.print-active-pattern #patternSubView > .sw-window-body,
@@ -606,8 +633,9 @@
         display: flex !important;
         align-items: flex-start;
         justify-content: space-between;
+        gap: 14px;
         border-bottom: 1.5px solid #334155;
-        padding-bottom: 7px;
+        padding-bottom: 8px;
         margin-bottom: 10px;
       }
       body.print-active-pattern .pattern-print-header h2 {
@@ -627,11 +655,6 @@
         font-size: 9px;
         font-weight: 700;
         color: #0f172a;
-      }
-      body.print-active-pattern .pattern-print-header img {
-        height: 42px;
-        width: auto;
-        object-fit: contain;
       }
       body.print-active-pattern .pattern-print-footer {
         display: flex !important;
@@ -699,13 +722,15 @@
         margin: 0 !important;
         max-width: 100% !important;
         background: #ffffff !important;
+        overflow: visible !important;
       }
       body:not(.print-active-pattern) .print-only-header {
         display: flex !important;
         align-items: center;
         justify-content: space-between;
+        gap: 14px;
         border-bottom: 1.5px solid #334155;
-        padding-bottom: 6px;
+        padding-bottom: 8px;
         margin-bottom: 10px;
       }
       .print-only-header h2 {
@@ -719,11 +744,6 @@
         font-size: 8.8px;
         font-family: Arial, Helvetica, sans-serif !important;
         color: #334155;
-      }
-      .print-only-header img {
-        height: 40px;
-        width: auto;
-        object-fit: contain;
       }
       .table-responsive {
         overflow: visible !important;
