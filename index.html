@@ -193,7 +193,7 @@
     }
 
     /* Main Workspace Area */
-    #attendanceView, #employeesView, #contactsView {
+    #attendanceView, #employeesView, #contactsView, #leaveView {
       grid-column: 2;
       padding: 18px 22px 44px;
       min-width: 0;
@@ -549,7 +549,7 @@
         width: auto;
         white-space: nowrap;
       }
-      #attendanceView, #employeesView, #contactsView {
+      #attendanceView, #employeesView, #contactsView, #leaveView {
         grid-column: 1;
         padding: 14px;
       }
@@ -570,7 +570,7 @@
         font-family: Arial, Helvetica, sans-serif !important;
         font-size: 10px;
       }
-      .no-print, .nav-tabs, .sub-tabs, .top-banner, .auth-overlay, #employeesView, #contactsView, #dailyMonthlySubView, .add-box, .sw-window-bar {
+      .no-print, .nav-tabs, .sub-tabs, .top-banner, .auth-overlay, #employeesView, #contactsView, #leaveView, #dailyMonthlySubView, .add-box, .sw-window-bar {
         display: none !important;
       }
       .container, .card, .sw-window, .sw-window-body {
@@ -692,6 +692,7 @@
     <button type="button" id="tabAttendanceBtn" class="nav-btn active" onclick="switchView('attendance')">Attendance Reports</button>
     <button type="button" id="tabEmployeesBtn" class="nav-btn" onclick="switchView('employees')">All Employees</button>
     <button type="button" id="tabContactsBtn" class="nav-btn" onclick="switchView('contacts')">Office Staff Contacts (25)</button>
+    <button type="button" id="tabLeaveBtn" class="nav-btn" onclick="switchView('leave')">Leave Management</button>
   </div>
 
   <!-- ATTENDANCE VIEW -->
@@ -988,7 +989,100 @@
       </div>
     </div>
   </div>
-</div>
+
+  <!-- LEAVE MANAGEMENT VIEW -->
+  <div id="leaveView" style="display:none;">
+    <div class="card">
+      <div class="sw-window">
+        <div class="sw-window-bar">
+          <div class="sw-window-title"><span class="sw-window-dot"></span><span id="leaveWindowTitle">Module Window: Leave Entry &amp; Balance Tracker</span></div>
+        </div>
+        <div class="sw-window-body">
+          <h2>Leave Management &amp; Balance Tracker</h2>
+          <p class="subtitle">Track annual Casual Leave (CL), Sick Leave (SL), and Earned Leave (EL) quotas, save leave applications with reasons/references and approval status, and automatically sync approved leave into daily/individual attendance.</p>
+
+          <div class="sub-tabs" style="margin-top:12px;">
+            <button type="button" id="subLeaveEntryBtn" class="sub-btn active" onclick="switchLeaveSubTab('entry')">Leave Entry &amp; Logs</button>
+            <button type="button" id="subLeaveBalancesBtn" class="sub-btn" onclick="switchLeaveSubTab('balances')">Annual Quotas &amp; Balances</button>
+          </div>
+
+          <div id="leaveSaveMsg" class="note status-banner" style="margin-top:12px;"></div>
+
+          <!-- SUB-WINDOW 1: LEAVE ENTRY & LOGS -->
+          <div id="leaveEntryPanel" class="add-box" style="margin-top:14px;">
+            <h3 style="margin-top:0;">New Leave Entry</h3>
+            <div class="add-grid">
+              <div>
+                <label class="field-label" for="leaveEmpSelect">Employee *</label>
+                <select id="leaveEmpSelect" style="width:100%;" onchange="renderLeaveBalancesTable()"></select>
+              </div>
+              <div>
+                <label class="field-label" for="leaveTypeSelect">Leave Type *</label>
+                <select id="leaveTypeSelect" style="width:100%;">
+                  <option value="Casual Leave">Casual Leave (CL)</option>
+                  <option value="Sick Leave">Sick Leave (SL)</option>
+                  <option value="Earned Leave">Earned Leave (EL)</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="leaveFromDate">From Date *</label>
+                <input type="date" id="leaveFromDate" style="width:100%;" oninput="syncLeaveDaysPreview()" />
+              </div>
+              <div>
+                <label class="field-label" for="leaveToDate">To Date *</label>
+                <input type="date" id="leaveToDate" style="width:100%;" oninput="syncLeaveDaysPreview()" />
+              </div>
+              <div>
+                <label class="field-label" for="leaveDaysPreview">Calculated Days</label>
+                <input type="text" id="leaveDaysPreview" class="los-readonly" readonly value="1 day" style="width:100%;" />
+              </div>
+              <div>
+                <label class="field-label" for="leaveStatusSelect">Approval Status</label>
+                <select id="leaveStatusSelect" style="width:100%;">
+                  <option value="Approved">Approved</option>
+                  <option value="Pending">Pending</option>
+                  <option value="Rejected">Rejected</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid-2" style="margin-top:10px;">
+              <div>
+                <label class="field-label" for="leaveReasonInput">Reason (e.g., Personal / Land work / Medical)</label>
+                <input type="text" id="leaveReasonInput" placeholder="Write leave reason..." style="width:100%;" />
+              </div>
+              <div>
+                <label class="field-label" for="leaveRefInput">Reference / Application Ref.</label>
+                <input type="text" id="leaveRefInput" placeholder="e.g. App #SCI507-2026-11 or HR Ref" style="width:100%;" />
+              </div>
+            </div>
+
+            <div class="controls-row" style="border-top:none; padding-top:6px; margin-top:12px;">
+              <button type="button" class="success" onclick="addLeaveApplication()">+ Save Leave Entry</button>
+              <button type="button" class="secondary" onclick="syncApprovedLeavesToSavedAttendance()">Sync Approved Leaves to Saved Attendance</button>
+            </div>
+          </div>
+
+          <div id="leaveLogsSection" style="margin-top:16px;">
+            <h3>Leave Applications &amp; Status Log</h3>
+            <div class="stats" id="leaveStats"></div>
+            <div class="table-responsive" id="leaveLogsTableWrap"></div>
+          </div>
+
+          <!-- SUB-WINDOW 2: ANNUAL QUOTAS & BALANCES -->
+          <div id="leaveBalancesPanel" style="display:none; margin-top:14px;">
+            <h3>Annual Leave Quotas &amp; Remaining Balances</h3>
+            <p class="subtitle">Set annual CL, SL, and EL quotas per employee. Approved leaves automatically deduct from the corresponding balance.</p>
+            <div class="controls-row" style="border-top:none; padding-top:4px; margin-top:6px; margin-bottom:12px;">
+              <button type="button" class="success" onclick="saveLeaveQuotas()">Save Annual Quotas</button>
+              <button type="button" class="danger" onclick="resetLeaveQuotasDefault()">Reset Default Quotas (CL 10 / SL 14 / EL 15)</button>
+            </div>
+            <div class="table-responsive" id="leaveBalancesTableWrap"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 
 <script>
   const AUTH_LOGIN_ID = "attendance";
@@ -1065,6 +1159,531 @@
     { name: "Yeakub Mia", dept: "Production", designation: "Labour Helper", phone: "01841-813045", email: "N/A" },
     { name: "Md Zahidul Islam", dept: "Sales & Marketing", designation: "Senior Executive", phone: "8801841094652", email: "marketing2@shodesh-chemicals.com" }
   ];
+
+
+  const LEAVE_QUOTA_STORAGE_KEY = "shodesh_leave_quotas_v1";
+  const LEAVE_RECORDS_STORAGE_KEY = "shodesh_leave_records_v1";
+  const DEFAULT_LEAVE_QUOTA = { cl: 10, sl: 14, el: 15 };
+
+  let leaveQuotas = {};
+  let leaveRecords = [];
+  let activeLeaveSubTab = "entry";
+
+  function loadLeaveData() {
+    try {
+      const savedQ = JSON.parse(localStorage.getItem(LEAVE_QUOTA_STORAGE_KEY) || "null");
+      leaveQuotas = (savedQ && typeof savedQ === "object") ? savedQ : {};
+    } catch (e) {
+      leaveQuotas = {};
+    }
+
+    try {
+      const savedR = JSON.parse(localStorage.getItem(LEAVE_RECORDS_STORAGE_KEY) || "null");
+      leaveRecords = Array.isArray(savedR) ? savedR : [];
+    } catch (e) {
+      leaveRecords = [];
+    }
+
+    ensureDefaultQuotasForAllEmployees();
+  }
+
+  function normalizeEmpKey(idStr, nameStr = "") {
+    const cleanId = String(idStr || "").replace(/\s+/g, "").trim().toLowerCase();
+    if (cleanId) return cleanId;
+    return String(nameStr || "").trim().toLowerCase();
+  }
+
+  function getAllKnownEmployeesForLeave() {
+    const map = new Map();
+    for (const e of (employeesList || [])) {
+      const key = normalizeEmpKey(e.id, e.name);
+      if (!key) continue;
+      map.set(key, {
+        key,
+        id: e.id || "N/A",
+        name: e.name || "Unnamed",
+        dept: e.dept || "N/A",
+        designation: e.designation || "N/A",
+        status: e.status || "Permanent"
+      });
+    }
+    for (const c of (staffContacts || [])) {
+      const key = normalizeEmpKey("", c.name);
+      if (!key) continue;
+      const alreadyByName = [...map.values()].some(v => String(v.name || "").trim().toLowerCase() === key);
+      if (!alreadyByName) {
+        map.set(`contact_${key}`, {
+          key: `contact_${key}`,
+          id: "STAFF",
+          name: c.name,
+          dept: c.dept || "N/A",
+          designation: c.designation || "N/A",
+          status: "Office Staff"
+        });
+      }
+    }
+    return [...map.values()];
+  }
+
+  function ensureDefaultQuotasForAllEmployees() {
+    const roster = getAllKnownEmployeesForLeave();
+    for (const emp of roster) {
+      if (!leaveQuotas[emp.key]) {
+        leaveQuotas[emp.key] = { ...DEFAULT_LEAVE_QUOTA };
+      } else {
+        leaveQuotas[emp.key] = {
+          cl: Number(leaveQuotas[emp.key].cl ?? DEFAULT_LEAVE_QUOTA.cl),
+          sl: Number(leaveQuotas[emp.key].sl ?? DEFAULT_LEAVE_QUOTA.sl),
+          el: Number(leaveQuotas[emp.key].el ?? DEFAULT_LEAVE_QUOTA.el)
+        };
+      }
+    }
+  }
+
+  function persistLeaveQuotas() {
+    localStorage.setItem(LEAVE_QUOTA_STORAGE_KEY, JSON.stringify(leaveQuotas));
+  }
+
+  function persistLeaveRecords() {
+    localStorage.setItem(LEAVE_RECORDS_STORAGE_KEY, JSON.stringify(leaveRecords));
+  }
+
+  function switchLeaveSubTab(subTab) {
+    activeLeaveSubTab = subTab === "balances" ? "balances" : "entry";
+    const isBalances = activeLeaveSubTab === "balances";
+    document.getElementById("subLeaveEntryBtn").classList.toggle("active", !isBalances);
+    document.getElementById("subLeaveBalancesBtn").classList.toggle("active", isBalances);
+    document.getElementById("leaveEntryPanel").style.display = isBalances ? "none" : "block";
+    document.getElementById("leaveLogsSection").style.display = isBalances ? "none" : "block";
+    document.getElementById("leaveBalancesPanel").style.display = isBalances ? "block" : "none";
+    document.getElementById("leaveWindowTitle").textContent = isBalances
+      ? "Module Window: Annual Leave Quotas & Balances"
+      : "Module Window: Leave Entry & Balance Tracker";
+
+    if (isBalances) {
+      renderLeaveBalancesTable();
+    } else {
+      populateLeaveEmployeeDropdown();
+      renderLeaveLogsTable();
+    }
+  }
+
+  function countInclusiveDays(fromStr, toStr) {
+    if (!fromStr || !toStr) return 0;
+    const fParts = fromStr.split("-").map(Number);
+    const tParts = toStr.split("-").map(Number);
+    if (fParts.length !== 3 || tParts.length !== 3) return 0;
+    const fUtc = Date.UTC(fParts[0], fParts[1] - 1, fParts[2]);
+    const tUtc = Date.UTC(tParts[0], tParts[1] - 1, tParts[2]);
+    if (isNaN(fUtc) || isNaN(tUtc) || tUtc < fUtc) return 0;
+    return Math.floor((tUtc - fUtc) / (1000 * 60 * 60 * 24)) + 1;
+  }
+
+  function expandDateRangeInclusive(fromStr, toStr) {
+    const days = countInclusiveDays(fromStr, toStr);
+    if (days <= 0) return [];
+    const [y, m, d] = fromStr.split("-").map(Number);
+    const list = [];
+    for (let i = 0; i < days; i++) {
+      const dt = new Date(Date.UTC(y, m - 1, d + i));
+      const yyyy = dt.getUTCFullYear();
+      const mm = String(dt.getUTCMonth() + 1).padStart(2, "0");
+      const dd = String(dt.getUTCDate()).padStart(2, "0");
+      list.push(`${yyyy}-${mm}-${dd}`);
+    }
+    return list;
+  }
+
+  function syncLeaveDaysPreview() {
+    const fromVal = document.getElementById("leaveFromDate").value;
+    const toVal = document.getElementById("leaveToDate").value;
+    const previewEl = document.getElementById("leaveDaysPreview");
+    if (!fromVal || !toVal) {
+      previewEl.value = "0 day";
+      return;
+    }
+    const diff = countInclusiveDays(fromVal, toVal);
+    if (diff <= 0) {
+      previewEl.value = "Invalid range (To < From)";
+    } else {
+      previewEl.value = `${diff} ${diff === 1 ? "day" : "days"}`;
+    }
+  }
+
+  function populateLeaveEmployeeDropdown() {
+    ensureDefaultQuotasForAllEmployees();
+    const roster = getAllKnownEmployeesForLeave();
+    const sel = document.getElementById("leaveEmpSelect");
+    if (!sel) return;
+    const prev = sel.value;
+
+    sel.innerHTML = roster
+      .map(emp => `<option value="${escapeAttr(emp.key)}">${escapeAttr(emp.id)} — ${escapeAttr(emp.name)} (${escapeAttr(emp.designation)})</option>`)
+      .join("");
+
+    if (prev && roster.some(e => e.key === prev)) {
+      sel.value = prev;
+    }
+  }
+
+  function getApprovedLeaveForDate(empId, empName, dateStr) {
+    const targetKey = normalizeEmpKey(empId, empName);
+    const targetNameNorm = String(empName || "").trim().toLowerCase();
+
+    for (let i = leaveRecords.length - 1; i >= 0; i--) {
+      const rec = leaveRecords[i];
+      if (rec.status !== "Approved") continue;
+      const recKey = normalizeEmpKey(rec.empId, rec.empName);
+      const recNameNorm = String(rec.empName || "").trim().toLowerCase();
+      const sameEmp = (targetKey && recKey && targetKey === recKey) || (targetNameNorm && recNameNorm && targetNameNorm === recNameNorm);
+      if (!sameEmp) continue;
+
+      if (dateStr >= rec.fromDate && dateStr <= rec.toDate) {
+        return rec;
+      }
+    }
+    return null;
+  }
+
+  function applyApprovedLeavesToRow(row, dateStr) {
+    const leaveHit = getApprovedLeaveForDate(row.ID, row.Name, dateStr);
+    if (!leaveHit) return row;
+
+    const labelStatus = leaveHit.leaveType || "casual leave";
+    const reasonText = leaveHit.reason ? `${leaveHit.leaveType}: ${leaveHit.reason}` : `${leaveHit.leaveType}`;
+    const refPart = leaveHit.reference ? ` [Ref: ${leaveHit.reference}]` : "";
+    return {
+      ...row,
+      Status: norm(labelStatus),
+      Late_Time: "00:00:00",
+      Remarks: `${reasonText}${refPart}`,
+      _autoLeaveSynced: true
+    };
+  }
+
+  function syncApprovedLeavesToSavedAttendance() {
+    const storageKey = "attendance_records_v1";
+    const allSaved = JSON.parse(localStorage.getItem(storageKey) || "{}");
+    const dates = Object.keys(allSaved);
+    let updatedEntries = 0;
+
+    for (const d of dates) {
+      const dayRec = allSaved[d];
+      if (!dayRec) continue;
+      let changedInDay = false;
+
+      if (Array.isArray(dayRec.staff)) {
+        dayRec.staff = dayRec.staff.map(r => {
+          const hit = getApprovedLeaveForDate(r.ID, r.Name, d);
+          if (hit) {
+            changedInDay = true;
+            return applyApprovedLeavesToRow(r, d);
+          }
+          return r;
+        });
+      }
+      if (Array.isArray(dayRec.labour)) {
+        dayRec.labour = dayRec.labour.map(r => {
+          const hit = getApprovedLeaveForDate(r.ID, r.Name, d);
+          if (hit) {
+            changedInDay = true;
+            return applyApprovedLeavesToRow(r, d);
+          }
+          return r;
+        });
+      }
+
+      if (changedInDay) {
+        updatedEntries++;
+      }
+    }
+
+    localStorage.setItem(storageKey, JSON.stringify(allSaved));
+
+    const currentReportDate = document.getElementById("reportDate").value || getTodayISO();
+    if (Array.isArray(currentStaff) && currentStaff.length) {
+      currentStaff = currentStaff.map(r => applyApprovedLeavesToRow(r, currentReportDate));
+      renderStaff();
+    }
+    if (Array.isArray(currentLabour) && currentLabour.length) {
+      currentLabour = currentLabour.map(r => applyApprovedLeavesToRow(r, currentReportDate));
+      renderLabour();
+    }
+
+    if (activeAttendanceSubTab === "individual") {
+      renderIndividualAttendance();
+    }
+
+    document.getElementById("leaveSaveMsg").textContent =
+      `Synced approved leave entries across ${updatedEntries} saved attendance date(s) and active report tables.`;
+  }
+
+  function addLeaveApplication() {
+    ensureDefaultQuotasForAllEmployees();
+    const roster = getAllKnownEmployeesForLeave();
+    const selectedKey = document.getElementById("leaveEmpSelect").value;
+    const emp = roster.find(e => e.key === selectedKey) || roster[0];
+    const leaveType = document.getElementById("leaveTypeSelect").value;
+    const fromDate = document.getElementById("leaveFromDate").value;
+    const toDate = document.getElementById("leaveToDate").value;
+    const status = document.getElementById("leaveStatusSelect").value;
+    const reason = document.getElementById("leaveReasonInput").value.trim();
+    const reference = document.getElementById("leaveRefInput").value.trim();
+
+    if (!emp) {
+      alert("Please select an employee.");
+      return;
+    }
+    if (!fromDate || !toDate) {
+      alert("Please select both From Date and To Date.");
+      return;
+    }
+    const days = countInclusiveDays(fromDate, toDate);
+    if (days <= 0) {
+      alert("To Date must be on or after From Date.");
+      return;
+    }
+
+    const entry = {
+      id: "LV-" + Date.now(),
+      empKey: emp.key,
+      empId: emp.id,
+      empName: emp.name,
+      dept: emp.dept,
+      designation: emp.designation,
+      leaveType,
+      fromDate,
+      toDate,
+      days,
+      status,
+      reason,
+      reference,
+      createdAt: getTodayISO()
+    };
+
+    leaveRecords.unshift(entry);
+    persistLeaveRecords();
+
+    document.getElementById("leaveReasonInput").value = "";
+    document.getElementById("leaveRefInput").value = "";
+
+    renderLeaveLogsTable();
+    renderLeaveBalancesTable();
+
+    if (status === "Approved") {
+      syncApprovedLeavesToSavedAttendance();
+      document.getElementById("leaveSaveMsg").textContent =
+        `Approved ${leaveType} (${days}d) saved for ${emp.name} and auto-synced with attendance.`;
+    } else {
+      document.getElementById("leaveSaveMsg").textContent =
+        `${leaveType} (${days}d) saved with status "${status}" for ${emp.name}.`;
+    }
+  }
+
+  function updateLeaveStatus(index, newStatus) {
+    if (!leaveRecords[index]) return;
+    leaveRecords[index].status = newStatus;
+    persistLeaveRecords();
+    renderLeaveLogsTable();
+    renderLeaveBalancesTable();
+
+    if (newStatus === "Approved") {
+      syncApprovedLeavesToSavedAttendance();
+    } else {
+      document.getElementById("leaveSaveMsg").textContent =
+        `Leave status updated to "${newStatus}" for ${leaveRecords[index].empName}.`;
+    }
+  }
+
+  function deleteLeaveRecord(index) {
+    if (!leaveRecords[index]) return;
+    const name = leaveRecords[index].empName;
+    leaveRecords.splice(index, 1);
+    persistLeaveRecords();
+    renderLeaveLogsTable();
+    renderLeaveBalancesTable();
+    document.getElementById("leaveSaveMsg").textContent = `Leave entry for ${name} deleted.`;
+  }
+
+  function computeEmployeeLeaveUsage(emp) {
+    const targetKey = emp.key;
+    const targetIdNorm = normalizeEmpKey(emp.id, "");
+    const targetNameNorm = String(emp.name || "").trim().toLowerCase();
+
+    let usedCL = 0, usedSL = 0, usedEL = 0, pendingDays = 0;
+
+    for (const rec of leaveRecords) {
+      const recKey = rec.empKey || normalizeEmpKey(rec.empId, rec.empName);
+      const recIdNorm = normalizeEmpKey(rec.empId, "");
+      const recNameNorm = String(rec.empName || "").trim().toLowerCase();
+
+      const matched =
+        (targetKey && recKey && targetKey === recKey) ||
+        (targetIdNorm && recIdNorm && targetIdNorm === recIdNorm) ||
+        (targetNameNorm && recNameNorm && targetNameNorm === recNameNorm);
+
+      if (!matched) continue;
+
+      const dCount = Number(rec.days) || countInclusiveDays(rec.fromDate, rec.toDate) || 0;
+      if (rec.status === "Approved") {
+        if (rec.leaveType === "Casual Leave") usedCL += dCount;
+        else if (rec.leaveType === "Sick Leave") usedSL += dCount;
+        else if (rec.leaveType === "Earned Leave") usedEL += dCount;
+      } else if (rec.status === "Pending") {
+        pendingDays += dCount;
+      }
+    }
+
+    return { usedCL, usedSL, usedEL, pendingDays };
+  }
+
+  function renderLeaveLogsTable() {
+    const approvedCount = leaveRecords.filter(r => r.status === "Approved").length;
+    const pendingCount = leaveRecords.filter(r => r.status === "Pending").length;
+    const rejectedCount = leaveRecords.filter(r => r.status === "Rejected").length;
+
+    document.getElementById("leaveStats").innerHTML = `
+      <div class="stat-pill">Total Entries: ${leaveRecords.length}</div>
+      <div class="stat-pill">Approved: ${approvedCount}</div>
+      <div class="stat-pill">Pending: ${pendingCount}</div>
+      <div class="stat-pill">Rejected: ${rejectedCount}</div>
+    `;
+
+    let html = `
+      <table>
+        <thead>
+          <tr>
+            <th>SL</th>
+            <th>ID</th>
+            <th>Employee</th>
+            <th>Leave Type</th>
+            <th>From</th>
+            <th>To</th>
+            <th>Days</th>
+            <th>Reason</th>
+            <th>Reference</th>
+            <th>Status</th>
+            <th class="no-print">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+    `;
+
+    if (!leaveRecords.length) {
+      html += `<tr><td colspan="11" style="text-align:center; color:#94a3b8;">No leave entries recorded yet.</td></tr>`;
+    } else {
+      leaveRecords.forEach((r, idx) => {
+        const rowClass = r.status === "Rejected" ? "row-absent" : (r.status === "Pending" ? "row-late" : "");
+        html += `
+          <tr class="${rowClass}">
+            <td>${idx + 1}</td>
+            <td>${escapeAttr(r.empId)}</td>
+            <td>${escapeAttr(r.empName)}</td>
+            <td><span class="badge">${escapeAttr(r.leaveType)}</span></td>
+            <td>${escapeAttr(formatDateDDMMYYYY(r.fromDate))}</td>
+            <td>${escapeAttr(formatDateDDMMYYYY(r.toDate))}</td>
+            <td><strong>${r.days}</strong></td>
+            <td>${escapeAttr(r.reason || "—")}</td>
+            <td>${escapeAttr(r.reference || "—")}</td>
+            <td>
+              <select class="cell-edit" onchange="updateLeaveStatus(${idx}, this.value)">
+                <option value="Approved" ${r.status === "Approved" ? "selected" : ""}>Approved</option>
+                <option value="Pending" ${r.status === "Pending" ? "selected" : ""}>Pending</option>
+                <option value="Rejected" ${r.status === "Rejected" ? "selected" : ""}>Rejected</option>
+              </select>
+            </td>
+            <td class="no-print">
+              <button type="button" class="danger mini-btn" onclick="deleteLeaveRecord(${idx})">Delete</button>
+            </td>
+          </tr>
+        `;
+      });
+    }
+
+    html += `</tbody></table>`;
+    document.getElementById("leaveLogsTableWrap").innerHTML = html;
+  }
+
+  function renderLeaveBalancesTable() {
+    ensureDefaultQuotasForAllEmployees();
+    const roster = getAllKnownEmployeesForLeave();
+
+    let html = `
+      <table>
+        <thead>
+          <tr>
+            <th>SL</th>
+            <th>ID</th>
+            <th>Employee</th>
+            <th>Department</th>
+            <th>CL Quota</th>
+            <th>CL Used</th>
+            <th>CL Left</th>
+            <th>SL Quota</th>
+            <th>SL Used</th>
+            <th>SL Left</th>
+            <th>EL Quota</th>
+            <th>EL Used</th>
+            <th>EL Left</th>
+            <th>Pending</th>
+          </tr>
+        </thead>
+        <tbody>
+    `;
+
+    roster.forEach((emp, idx) => {
+      const q = leaveQuotas[emp.key] || { ...DEFAULT_LEAVE_QUOTA };
+      const usage = computeEmployeeLeaveUsage(emp);
+      const clLeft = Number(q.cl) - usage.usedCL;
+      const slLeft = Number(q.sl) - usage.usedSL;
+      const elLeft = Number(q.el) - usage.usedEL;
+
+      html += `
+        <tr>
+          <td>${idx + 1}</td>
+          <td>${escapeAttr(emp.id)}</td>
+          <td>${escapeAttr(emp.name)}</td>
+          <td>${escapeAttr(emp.dept)}</td>
+          <td><input type="text" class="cell-edit" style="width:62px; min-width:56px;" value="${escapeAttr(q.cl)}" oninput="onLeaveQuotaInput('${escapeAttr(emp.key)}', 'cl', this.value)" /></td>
+          <td>${usage.usedCL}</td>
+          <td><strong style="color:${clLeft < 0 ? '#f87171' : '#34d399'};">${clLeft}</strong></td>
+          <td><input type="text" class="cell-edit" style="width:62px; min-width:56px;" value="${escapeAttr(q.sl)}" oninput="onLeaveQuotaInput('${escapeAttr(emp.key)}', 'sl', this.value)" /></td>
+          <td>${usage.usedSL}</td>
+          <td><strong style="color:${slLeft < 0 ? '#f87171' : '#34d399'};">${slLeft}</strong></td>
+          <td><input type="text" class="cell-edit" style="width:62px; min-width:56px;" value="${escapeAttr(q.el)}" oninput="onLeaveQuotaInput('${escapeAttr(emp.key)}', 'el', this.value)" /></td>
+          <td>${usage.usedEL}</td>
+          <td><strong style="color:${elLeft < 0 ? '#f87171' : '#34d399'};">${elLeft}</strong></td>
+          <td>${usage.pendingDays}</td>
+        </tr>
+      `;
+    });
+
+    html += `</tbody></table>`;
+    document.getElementById("leaveBalancesTableWrap").innerHTML = html;
+  }
+
+  function onLeaveQuotaInput(empKey, field, val) {
+    if (!leaveQuotas[empKey]) leaveQuotas[empKey] = { ...DEFAULT_LEAVE_QUOTA };
+    const num = parseInt(val, 10);
+    leaveQuotas[empKey][field] = isNaN(num) ? 0 : num;
+  }
+
+  function saveLeaveQuotas() {
+    persistLeaveQuotas();
+    renderLeaveBalancesTable();
+    document.getElementById("leaveSaveMsg").textContent = "Annual leave quotas saved in this browser.";
+  }
+
+  function resetLeaveQuotasDefault() {
+    const roster = getAllKnownEmployeesForLeave();
+    leaveQuotas = {};
+    for (const emp of roster) {
+      leaveQuotas[emp.key] = { ...DEFAULT_LEAVE_QUOTA };
+    }
+    persistLeaveQuotas();
+    renderLeaveBalancesTable();
+    document.getElementById("leaveSaveMsg").textContent = "Reset annual quotas to default (CL 10 / SL 14 / EL 15) for all employees.";
+  }
 
   const EMPLOYEE_STORAGE_KEY = "shodesh_employees_list_v2";
   const CONTACT_STORAGE_KEY = "shodesh_25_staff_contacts_v1";
@@ -1206,9 +1825,12 @@
     document.getElementById("employeesView").style.display = viewName === "employees" ? "block" : "none";
     document.getElementById("contactsView").style.display = viewName === "contacts" ? "block" : "none";
 
+    document.getElementById("leaveView").style.display = viewName === "leave" ? "block" : "none";
+
     document.getElementById("tabAttendanceBtn").classList.toggle("active", viewName === "attendance");
     document.getElementById("tabEmployeesBtn").classList.toggle("active", viewName === "employees");
     document.getElementById("tabContactsBtn").classList.toggle("active", viewName === "contacts");
+    document.getElementById("tabLeaveBtn").classList.toggle("active", viewName === "leave");
 
     if (viewName === "attendance") {
       syncIndividualDateRangeDefaults();
@@ -1220,6 +1842,10 @@
     } else if (viewName === "contacts") {
       updateContactLabels();
       renderContactsTable();
+    } else if (viewName === "leave") {
+      populateLeaveEmployeeDropdown();
+      renderLeaveLogsTable();
+      renderLeaveBalancesTable();
     }
   }
 
@@ -2034,6 +2660,10 @@
       }
     }
 
+    const activeReportDate = document.getElementById("reportDate").value || getTodayISO();
+    currentStaff = currentStaff.map(r => applyApprovedLeavesToRow(r, activeReportDate));
+    currentLabour = currentLabour.map(r => applyApprovedLeavesToRow(r, activeReportDate));
+
     renderStaff();
     renderLabour();
     document.getElementById("staffSection").style.display = "block";
@@ -2159,6 +2789,8 @@
     const dateStr = document.getElementById("reportDate").value || getTodayISO();
     const storageKey = "attendance_records_v1";
     const allSaved = JSON.parse(localStorage.getItem(storageKey) || "{}");
+    currentStaff = currentStaff.map(r => applyApprovedLeavesToRow(r, dateStr));
+    currentLabour = currentLabour.map(r => applyApprovedLeavesToRow(r, dateStr));
     allSaved[dateStr] = {
       date: dateStr,
       staff: currentStaff,
@@ -2509,6 +3141,13 @@
     applyAuthState();
     loadEmployees();
     loadContacts();
+    loadLeaveData();
+    document.getElementById("leaveFromDate").value = getTodayISO();
+    document.getElementById("leaveToDate").value = getTodayISO();
+    syncLeaveDaysPreview();
+    populateLeaveEmployeeDropdown();
+    renderLeaveLogsTable();
+    renderLeaveBalancesTable();
     renderEmployeesSection();
     renderContactsTable();
     const allSaved = JSON.parse(localStorage.getItem("attendance_records_v1") || "{}");
