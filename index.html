@@ -12,29 +12,31 @@
   <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
   <style>
     :root {
-      --bg: #f1f5f9;
-      --surface: #ffffff;
-      --surface-soft: #f8fafc;
-      --text: #0f172a;
-      --muted: #64748b;
-      --border: #e2e8f0;
-      --primary: #2563eb;
-      --primary-hover: #1d4ed8;
-      --primary-soft: #eff6ff;
-      --accent: #0284c7;
-      --accent-hover: #0369a1;
-      --pdf: #475569;
-      --pdf-hover: #334155;
-      --danger: #dc2626;
-      --danger-hover: #b91c1c;
-      --success: #059669;
-      --success-hover: #047857;
-      --absent-bg: #fef2f2;
-      --absent-text: #b91c1c;
-      --absent-border: #fecaca;
-      --late-bg: #fffbeb;
-      --late-text: #b45309;
-      --late-border: #fde68a;
+      --bg: #07090d;
+      --surface: #0e1218;
+      --surface-elevated: #141922;
+      --surface-soft: #10151d;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #1f2937;
+      --border-strong: #2d3a4b;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --primary-soft: rgba(59, 130, 246, 0.16);
+      --accent: #0ea5e9;
+      --accent-hover: #0284c7;
+      --pdf: #334155;
+      --pdf-hover: #475569;
+      --danger: #ef4444;
+      --danger-hover: #dc2626;
+      --success: #10b981;
+      --success-hover: #059669;
+      --absent-bg: rgba(239, 68, 68, 0.14);
+      --absent-text: #fca5a5;
+      --absent-border: rgba(239, 68, 68, 0.35);
+      --late-bg: rgba(245, 158, 11, 0.14);
+      --late-text: #fcd34d;
+      --late-border: rgba(245, 158, 11, 0.35);
     }
     * {
       box-sizing: border-box;
@@ -62,10 +64,10 @@
       width: 100%;
       max-width: 400px;
       background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
       padding: 28px;
-      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
     }
     .auth-field {
       margin-bottom: 14px;
@@ -73,39 +75,40 @@
     .auth-field input {
       width: 100%;
       padding: 9px 12px;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      border-radius: 7px;
       font-size: 13.5px;
       font-family: inherit;
-      background: #fff;
+      background: #090c10;
       color: var(--text);
     }
     .auth-field input:focus {
       outline: none;
       border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.22);
     }
     .auth-error {
       margin-top: 10px;
       font-size: 12.5px;
       font-weight: 600;
-      color: var(--danger);
+      color: #f87171;
       min-height: 18px;
     }
 
-    /* New Left-Sidebar + Topbar SaaS Workspace Layout */
+    /* Desktop Software Shell: Top Bar + Left Launcher Rail + Docked Window Workspace */
     .container {
       display: grid;
-      grid-template-columns: 248px minmax(0, 1fr);
+      grid-template-columns: 236px minmax(0, 1fr);
       min-height: 100vh;
       max-width: 100%;
       margin: 0;
+      background: var(--bg);
     }
     .top-banner {
       grid-column: 1 / -1;
-      background: var(--surface);
+      background: #0a0d12;
       border-bottom: 1px solid var(--border);
-      padding: 12px 24px;
+      padding: 10px 20px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -117,21 +120,21 @@
     }
     .top-banner h1 {
       color: var(--text);
-      font-size: 16.5px;
+      font-size: 15.5px;
       font-weight: 700;
       letter-spacing: -0.015em;
     }
     .top-banner .subtitle {
       color: var(--muted);
-      font-size: 12px;
+      font-size: 11.5px;
     }
     .top-banner .brand-logo-preview {
-      background: var(--surface-soft);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      width: 42px;
-      height: 42px;
-      padding: 4px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: 7px;
+      width: 38px;
+      height: 38px;
+      padding: 3px;
     }
     .brand-block {
       display: flex;
@@ -142,24 +145,24 @@
       font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     }
     .brand-logo-preview {
-      width: 42px;
-      height: 42px;
+      width: 38px;
+      height: 38px;
       object-fit: contain;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      padding: 4px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-elevated);
+      padding: 3px;
     }
 
-    /* Vertical Sidebar Navigation */
+    /* Left Software Launcher Rail */
     .nav-tabs {
       grid-column: 1;
       display: flex;
       flex-direction: column;
       gap: 6px;
-      background: var(--surface);
+      background: #0a0d12;
       border-right: 1px solid var(--border);
-      padding: 18px 14px;
+      padding: 16px 12px;
       margin: 0;
       border-radius: 0;
       align-self: stretch;
@@ -168,73 +171,116 @@
       width: 100%;
       text-align: left;
       background: transparent;
-      color: #475569;
-      border: none;
-      padding: 10px 14px;
-      border-radius: 8px;
+      color: #94a3b8;
+      border: 1px solid transparent;
+      padding: 10px 13px;
+      border-radius: 7px;
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: all 0.14s ease;
     }
     .nav-btn:hover:not(.active) {
-      background: var(--surface-soft);
+      background: var(--surface-elevated);
       color: var(--text);
+      border-color: var(--border);
     }
     .nav-btn.active {
       background: var(--primary-soft);
-      color: var(--primary);
+      color: #93c5fd;
+      border-color: rgba(59, 130, 246, 0.35);
       font-weight: 700;
     }
 
-    /* Main Workspace Content Column */
+    /* Main Workspace Area */
     #attendanceView, #employeesView, #contactsView {
       grid-column: 2;
-      padding: 22px 26px 48px;
+      padding: 18px 22px 44px;
       min-width: 0;
     }
 
+    /* Software Module Cards & Sub-Window Triggers */
     .sub-tabs {
-      display: inline-flex;
+      display: flex;
       flex-wrap: wrap;
-      gap: 6px;
-      background: var(--surface-soft);
-      padding: 4px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      margin-bottom: 14px;
+      gap: 8px;
+      background: transparent;
+      padding: 0;
+      border: none;
+      margin-bottom: 0;
     }
     .sub-btn {
-      background: transparent;
-      color: var(--muted);
-      border: none;
-      padding: 6px 14px;
-      border-radius: 6px;
-      font-size: 12px;
+      background: var(--surface-elevated);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      padding: 8px 15px;
+      border-radius: 7px;
+      font-size: 12.5px;
       font-weight: 600;
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: all 0.14s ease;
     }
     .sub-btn:hover:not(.active) {
-      color: var(--text);
+      background: #1a212d;
+      border-color: #3b4b63;
     }
     .sub-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+      box-shadow: 0 2px 10px rgba(59, 130, 246, 0.28);
+    }
+
+    /* Docked Sub-Window Container (opens cleanly when a module/sub-window is clicked) */
+    .sw-window {
       background: var(--surface);
-      color: var(--text);
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+      border: 1px solid var(--border-strong);
+      border-radius: 9px;
+      margin-top: 14px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+    }
+    .sw-window-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 16px;
+      background: #121720;
+      border-bottom: 1px solid var(--border);
+    }
+    .sw-window-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #e2e8f0;
+      letter-spacing: 0.01em;
+    }
+    .sw-window-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--primary);
+      display: inline-block;
+    }
+    .sw-window-body {
+      padding: 18px 20px;
+      background: var(--surface);
     }
 
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 20px 24px;
-      margin-bottom: 18px;
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+      border-radius: 9px;
+      padding: 18px 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
     }
     h1 {
       margin: 0;
-      font-size: 16.5px;
+      font-size: 15.5px;
       font-weight: 700;
       color: var(--text);
     }
@@ -246,20 +292,20 @@
       letter-spacing: -0.01em;
     }
     h3 {
-      margin: 18px 0 8px;
+      margin: 16px 0 8px;
       font-size: 13.5px;
       font-weight: 700;
       color: var(--text);
     }
     .subtitle {
       margin: 2px 0 0;
-      font-size: 12.5px;
+      font-size: 12px;
       color: var(--muted);
     }
     .grid-2 {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 16px;
+      gap: 14px;
     }
     .add-grid {
       display: grid;
@@ -269,31 +315,31 @@
     }
     .add-box {
       background: var(--surface-soft);
-      border: 1px solid var(--border);
-      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
       padding: 16px;
-      margin-top: 18px;
+      margin-top: 16px;
     }
     .upload-box {
-      border: 1px dashed #cbd5e1;
+      border: 1px dashed var(--border-strong);
       border-radius: 8px;
-      padding: 14px;
-      background: var(--surface-soft);
+      padding: 13px;
+      background: #0a0e14;
     }
     label.field-label {
       display: block;
       font-weight: 600;
       margin-bottom: 6px;
       font-size: 12px;
-      color: #334155;
+      color: #cbd5e1;
     }
     input[type="date"], input[type="file"], select, input[type="text"] {
       padding: 7px 10px;
-      border: 1px solid #cbd5e1;
-      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
       font-size: 12.5px;
       font-family: inherit;
-      background: #fff;
+      background: #090c10;
       color: var(--text);
     }
     input[type="date"]:focus, select:focus, input[type="text"]:focus {
@@ -302,13 +348,15 @@
     }
     input[type="file"] {
       width: 100%;
-      background: #fff;
+      background: #090c10;
+      color: var(--muted);
     }
     input[type="text"].remark-input {
       width: 100%;
       min-width: 150px;
-      border-color: #cbd5e1;
-      background: #fff;
+      border-color: var(--border-strong);
+      background: #090c10;
+      color: var(--text);
     }
     input[type="text"].cell-edit, select.cell-edit {
       width: 100%;
@@ -316,17 +364,18 @@
       padding: 5px 7px;
       font-size: 12px;
       border: 1px solid var(--border);
-      border-radius: 6px;
-      background: #fff;
+      border-radius: 5px;
+      background: #090c10;
+      color: var(--text);
     }
     input[type="text"].cell-edit:focus, select.cell-edit:focus {
       outline: none;
       border-color: var(--primary);
     }
     input[type="text"].los-readonly {
-      background: var(--surface-soft);
+      background: #131923;
       font-weight: 600;
-      color: var(--text);
+      color: #93c5fd;
     }
     .controls-row {
       display: flex;
@@ -341,13 +390,13 @@
       background: var(--primary);
       color: #fff;
       border: 1px solid transparent;
-      padding: 8px 14px;
-      border-radius: 7px;
+      padding: 7px 13px;
+      border-radius: 6px;
       cursor: pointer;
       font-size: 12.5px;
       font-weight: 600;
       font-family: inherit;
-      transition: background-color 0.15s ease;
+      transition: background-color 0.14s ease;
     }
     button:hover {
       background: var(--primary-hover);
@@ -377,10 +426,19 @@
     button.danger:hover {
       background: var(--danger-hover);
     }
+    button.ghost-btn {
+      background: #171e29;
+      color: #cbd5e1;
+      border: 1px solid var(--border-strong);
+    }
+    button.ghost-btn:hover {
+      background: #222c3c;
+      color: #ffffff;
+    }
     button.mini-btn {
-      padding: 5px 9px;
+      padding: 4px 9px;
       font-size: 11.5px;
-      border-radius: 6px;
+      border-radius: 5px;
     }
     .stats {
       display: flex;
@@ -389,18 +447,18 @@
       margin: 12px 0 14px;
     }
     .stat-pill {
-      background: var(--surface-soft);
-      border: 1px solid var(--border);
-      color: var(--text);
+      background: #121720;
+      border: 1px solid var(--border-strong);
+      color: #e2e8f0;
       padding: 5px 12px;
-      border-radius: 7px;
+      border-radius: 6px;
       font-size: 12px;
       font-weight: 600;
     }
     .table-responsive {
       width: 100%;
       overflow-x: auto;
-      border-radius: 8px;
+      border-radius: 7px;
       border: 1px solid var(--border);
     }
     table {
@@ -408,28 +466,30 @@
       border-collapse: collapse;
       font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       font-size: 12.5px;
-      background: #fff;
+      background: #0b0f15;
+      color: var(--text);
     }
     th, td {
-      border-bottom: 1px solid #e2e8f0;
-      border-right: 1px solid #f1f5f9;
+      border-bottom: 1px solid #1b2330;
+      border-right: 1px solid #141a24;
       padding: 7px 10px;
       text-align: left;
       white-space: nowrap;
-      background: #ffffff;
+      background: #0b0f15;
+      color: var(--text);
     }
     td:last-child, th:last-child {
       border-right: none;
     }
     th {
-      background: var(--surface-soft);
-      color: #475569;
+      background: #121822;
+      color: #94a3b8;
       font-weight: 700;
       font-size: 11.5px;
-      border-bottom: 1.5px solid var(--border);
+      border-bottom: 1.5px solid var(--border-strong);
     }
     tbody tr:hover td {
-      background: #f8fafc;
+      background: #121822;
     }
     tr.row-absent td {
       background: var(--absent-bg);
@@ -442,13 +502,13 @@
     .badge {
       display: inline-block;
       padding: 2px 7px;
-      border-radius: 5px;
+      border-radius: 4px;
       font-weight: 600;
       text-transform: uppercase;
       font-size: 10px;
-      border: 1px solid var(--border);
-      background: var(--surface-soft);
-      color: var(--text);
+      border: 1px solid var(--border-strong);
+      background: #161d29;
+      color: #e2e8f0;
     }
     .badge-absent {
       background: var(--absent-bg);
@@ -470,7 +530,7 @@
     .status-banner {
       margin-top: 10px;
       font-weight: 600;
-      color: var(--primary);
+      color: #60a5fa;
     }
 
     @media (max-width: 820px) {
@@ -483,7 +543,7 @@
         overflow-x: auto;
         border-right: none;
         border-bottom: 1px solid var(--border);
-        padding: 10px 14px;
+        padding: 10px 12px;
       }
       .nav-btn {
         width: auto;
@@ -491,7 +551,7 @@
       }
       #attendanceView, #employeesView, #contactsView {
         grid-column: 1;
-        padding: 16px;
+        padding: 14px;
       }
     }
 
@@ -510,16 +570,17 @@
         font-family: Arial, Helvetica, sans-serif !important;
         font-size: 10px;
       }
-      .no-print, .nav-tabs, .sub-tabs, .top-banner, .auth-overlay, #employeesView, #contactsView, #dailyMonthlySubView, .add-box {
+      .no-print, .nav-tabs, .sub-tabs, .top-banner, .auth-overlay, #employeesView, #contactsView, #dailyMonthlySubView, .add-box, .sw-window-bar {
         display: none !important;
       }
-      .container, .card {
+      .container, .card, .sw-window, .sw-window-body {
         display: block !important;
         box-shadow: none !important;
         border: none !important;
         padding: 0 !important;
         margin: 0 !important;
         max-width: 100% !important;
+        background: #ffffff !important;
       }
       .print-only-header {
         display: flex !important;
@@ -554,6 +615,7 @@
         font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
         font-size: 8.5px !important;
         width: 100% !important;
+        background: #ffffff !important;
       }
       th, td {
         padding: 3.5px 5px !important;
@@ -643,8 +705,13 @@
       </div>
     </div>
 
-    <!-- DAILY & MONTHLY ATTENDANCE SUB-VIEW -->
-    <div id="dailyMonthlySubView">
+    <!-- DAILY & MONTHLY ATTENDANCE SUB-WINDOW -->
+    <div id="dailyMonthlySubView" class="sw-window">
+      <div class="sw-window-bar">
+        <div class="sw-window-title"><span class="sw-window-dot"></span><span>Module Window: Daily &amp; Monthly Attendance</span></div>
+        <button type="button" class="ghost-btn mini-btn" onclick="switchAttendanceSubTab('individual')">Open Individual Window →</button>
+      </div>
+      <div class="sw-window-body">
       <div class="card">
         <h2>Upload Attendance Files</h2>
         <p class="subtitle">Upload Narayanganj CSV/XLSX file + optional Dhaka CSV/XLSX file (for cross-unit staff like SCI530).</p>
@@ -702,8 +769,16 @@
       </div>
     </div>
 
-    <!-- INDIVIDUAL ATTENDANCE SUB-VIEW -->
-    <div id="individualSubView" style="display:none;">
+      </div>
+    </div>
+
+    <!-- INDIVIDUAL ATTENDANCE SUB-WINDOW -->
+    <div id="individualSubView" class="sw-window" style="display:none;">
+      <div class="sw-window-bar">
+        <div class="sw-window-title"><span class="sw-window-dot"></span><span>Module Window: Individual Attendance</span></div>
+        <button type="button" class="ghost-btn mini-btn" onclick="switchAttendanceSubTab('dailyMonthly')">← Back to Daily &amp; Monthly</button>
+      </div>
+      <div class="sw-window-body">
       <div class="card">
         <div class="print-only-header">
           <div>
@@ -745,11 +820,18 @@
         </div>
       </div>
     </div>
+      </div>
+    </div>
   </div>
 
   <!-- ALL EMPLOYEES VIEW (PERMANENT & PROBATION) -->
   <div id="employeesView" style="display:none;">
     <div class="card">
+      <div class="sw-window">
+        <div class="sw-window-bar">
+          <div class="sw-window-title"><span class="sw-window-dot"></span><span id="empWindowTitle">Module Window: Permanent Employees</span></div>
+        </div>
+        <div class="sw-window-body">
       <div class="print-only-header">
         <div>
           <h2 class="company-brand-title">Shodesh Chemical Industries</h2>
@@ -819,12 +901,19 @@
         <div>Responsible Laboratory Chemist</div>
         <div style="margin-top:4px; font-style:italic; color:#334155;">This document has been produced electronically and is valid without a signature.</div>
       </div>
+        </div>
+      </div>
     </div>
   </div>
 
   <!-- OFFICE STAFF CONTACTS VIEW -->
   <div id="contactsView" style="display:none;">
     <div class="card">
+      <div class="sw-window">
+        <div class="sw-window-bar">
+          <div class="sw-window-title"><span class="sw-window-dot"></span><span id="contactWindowTitle">Module Window: Office Staff Contact List</span></div>
+        </div>
+        <div class="sw-window-body">
       <div class="print-only-header">
         <div>
           <h2 class="company-brand-title">Shodesh Chemical Industries</h2>
@@ -894,6 +983,8 @@
         <div class="print-sig-line"></div>
         <div>Responsible Laboratory Chemist</div>
         <div style="margin-top:4px; font-style:italic; color:#334155;">This document has been produced electronically and is valid without a signature.</div>
+      </div>
+        </div>
       </div>
     </div>
   </div>
@@ -1149,6 +1240,8 @@
   function switchContactSubTab(subName) {
     activeContactSubTab = subName === "add" ? "add" : "list";
     const isAdd = activeContactSubTab === "add";
+    const winTitle = document.getElementById("contactWindowTitle");
+    if (winTitle) winTitle.textContent = isAdd ? "Module Window: Add New Contact" : "Module Window: Office Staff Contact List";
 
     document.getElementById("subContactListBtn").classList.toggle("active", !isAdd);
     document.getElementById("subAddContactBtn").classList.toggle("active", isAdd);
@@ -1537,6 +1630,8 @@
 
   function switchEmployeeSubTab(subTab) {
     activeEmployeeSubTab = subTab;
+    const winTitle = document.getElementById("empWindowTitle");
+    if (winTitle) winTitle.textContent = `Module Window: ${subTab} Employees`;
     document.getElementById("subPermanentBtn").classList.toggle("active", subTab === "Permanent");
     document.getElementById("subProbationBtn").classList.toggle("active", subTab === "Probation");
     document.getElementById("addProbationBox").style.display = subTab === "Probation" ? "block" : "none";
