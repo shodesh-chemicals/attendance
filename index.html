@@ -569,19 +569,38 @@
     @media print {
       @page {
         size: A4 portrait;
-        margin: 14mm;
+        margin: 12mm;
       }
       body {
         background: #ffffff !important;
         padding: 0 !important;
         color: #0f172a !important;
         font-family: Arial, Helvetica, sans-serif !important;
-        font-size: 10px;
+        font-size: 9.5px;
       }
-      .no-print, .nav-tabs, .sub-tabs, .top-banner, .auth-overlay, #employeesView, #contactsView, #leaveView, #dailyMonthlySubView, .add-box, .sw-window-bar {
+      .no-print, .nav-tabs, .sub-tabs, .top-banner, .auth-overlay,
+      #employeesView, #contactsView, #leaveView,
+      #dailyMonthlySubView, #individualSubView, #patternSubView,
+      .add-box, .sw-window-bar {
         display: none !important;
       }
-      .container, .card, .sw-window, .sw-window-body {
+      body.print-active-pattern #patternSubView {
+        display: block !important;
+      }
+      body.print-active-pattern #patternSubView > .sw-window-body > .card {
+        display: block !important;
+      }
+      body.print-active-individual #individualSubView {
+        display: block !important;
+      }
+      body.print-active-individual #individualSubView > .sw-window-body > .card {
+        display: block !important;
+      }
+      body:not(.print-active-pattern):not(.print-active-individual) #individualSubView {
+        display: block !important;
+      }
+
+      .container, .card, .sw-window, .sw-window-body, .workspace-main, #attendanceView {
         display: block !important;
         box-shadow: none !important;
         border: none !important;
@@ -594,34 +613,43 @@
         display: flex !important;
         align-items: center;
         justify-content: space-between;
-        border-bottom: 1px solid #94a3b8;
+        border-bottom: 1.5px solid #334155;
         padding-bottom: 6px;
         margin-bottom: 10px;
       }
       .print-only-header h2 {
         margin: 0;
-        font-size: 14px;
+        font-size: 13.5px;
         font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
         color: #0f172a;
       }
       .print-only-header p {
         margin: 2px 0 0;
-        font-size: 9px;
+        font-size: 8.8px;
         font-family: Arial, Helvetica, sans-serif !important;
-        color: #475569;
+        color: #334155;
       }
       .print-only-header img {
-        height: 42px;
+        height: 40px;
         width: auto;
         object-fit: contain;
+      }
+      .note, .stats {
+        color: #0f172a !important;
+      }
+      .stat-pill {
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        border-color: #cbd5e1 !important;
       }
       .table-responsive {
         overflow: visible !important;
         border: 1px solid #cbd5e1 !important;
+        margin-bottom: 10px;
       }
       table {
         font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
-        font-size: 8.5px !important;
+        font-size: 8.2px !important;
         width: 100% !important;
         background: #ffffff !important;
       }
@@ -631,32 +659,37 @@
         background: #ffffff !important;
         color: #0f172a !important;
       }
+      th {
+        background: #f1f5f9 !important;
+        color: #0f172a !important;
+      }
       .badge, .badge-absent, .badge-late {
         background: #ffffff !important;
         color: #0f172a !important;
-        border-color: #cbd5e1 !important;
+        border-color: #94a3b8 !important;
       }
       input[type="text"].cell-edit, select.cell-edit {
         border: none !important;
         background: transparent !important;
         padding: 0 !important;
         min-width: 0 !important;
-        font-size: 8.5px !important;
+        font-size: 8.2px !important;
         color: #0f172a !important;
         appearance: none;
         -webkit-appearance: none;
       }
       .print-only-footer {
         display: block !important;
-        margin-top: 12px;
+        margin-top: 14px;
+        page-break-inside: avoid;
         font-family: Arial, Helvetica, sans-serif !important;
-        font-size: 9px;
-        color: #1e293b;
+        font-size: 8.8px;
+        color: #0f172a;
       }
       .print-sig-line {
         display: inline-block;
-        width: 125px;
-        border-bottom: 1px solid #475569;
+        width: 135px;
+        border-bottom: 1px solid #334155;
         margin: 2px 0 3px;
       }
     }
@@ -815,14 +848,14 @@
             <button type="button" onclick="renderIndividualAttendance()">View Report</button>
             <button type="button" class="secondary" onclick="downloadIndividualExcel()">Download Excel (.xlsx)</button>
             <button type="button" class="pdf-btn" onclick="downloadIndividualPDF()">Download PDF</button>
-            <button type="button" class="success" onclick="window.print()">Print Report</button>
+            <button type="button" class="success" onclick="printAttendanceSection('individual')">Print Report</button>
           </div>
         </div>
 
         <div id="individualReportWrap" style="margin-top:16px;"></div>
 
         <div class="print-only-footer">
-          <div>Reported by</div>
+          <div>Prepared by</div>
           <div><strong>Md. Ibrahim Hossain</strong></div>
           <div class="print-sig-line"></div>
           <div>Responsible Laboratory Chemist</div>
@@ -832,47 +865,66 @@
       </div>
     </div>
 
-    <!-- LATE & ABSENT PATTERN SUB-WINDOW (WITH SINGLE PERSON FILTER) -->
+    <!-- LATE & ABSENT PATTERN SUB-WINDOW -->
     <div id="patternSubView" class="sw-window" style="display:none;">
       <div class="sw-window-bar">
-        <div class="sw-window-title"><span class="sw-window-dot"></span><span>Module Window: Late &amp; Absent Pattern Summary (Single Person &amp; Group)</span></div>
+        <div class="sw-window-title"><span class="sw-window-dot"></span><span>Module Window: Late &amp; Absent Pattern (Separate Late &amp; Absent Tables + Summary)</span></div>
         <button type="button" class="ghost-btn mini-btn" onclick="switchAttendanceSubTab('dailyMonthly')">← Back to Daily &amp; Monthly</button>
       </div>
       <div class="sw-window-body">
         <div class="card">
-          <h2>Late &amp; Absent Pattern Summary</h2>
-          <p class="subtitle">Select a custom <strong>From</strong> and <strong>To</strong> date range, and filter either a <strong>Single Person</strong> (by name or ID) or a group (<strong>All</strong> / <strong>Office Staff</strong> / <strong>Daily Labour</strong>), then export to <strong>Excel (.xlsx)</strong> or <strong>PDF</strong>.</p>
+          <div class="print-only-header">
+            <div>
+              <h2 class="company-brand-title">Shodesh Chemical Industries</h2>
+              <p id="patPrintSubtitle">174/4 Muradpur, Bandar, Narayanganj — Late &amp; Absent Pattern Report</p>
+            </div>
+            <img src="logo.png" alt="Company Logo" onerror="this.style.display='none'" />
+          </div>
 
-          <div class="controls-row" style="border-top:none; padding-top:6px; margin-top:8px;">
-            <label class="field-label" for="patFromDate" style="margin:0;">From:</label>
-            <input type="date" id="patFromDate" onchange="populatePatternPersonDropdown(); renderLateAbsentPattern();" />
+          <div class="no-print">
+            <h2>Late &amp; Absent Pattern Summary</h2>
+            <p class="subtitle">Shows <strong>Individual Late Table</strong> and <strong>Individual Absent Table</strong> (one row per date in serial order with Remarks) on top, followed by <strong>Summary</strong> (SL, ID, Name, Designation, Department, Total Late, Total Absent) at the bottom.</p>
 
-            <label class="field-label" for="patToDate" style="margin:0;">To:</label>
-            <input type="date" id="patToDate" onchange="populatePatternPersonDropdown(); renderLateAbsentPattern();" />
+            <div class="controls-row" style="border-top:none; padding-top:6px; margin-top:8px;">
+              <label class="field-label" for="patFromDate" style="margin:0;">From:</label>
+              <input type="date" id="patFromDate" onchange="populatePatternPersonDropdown(); renderLateAbsentPattern();" />
 
-            <label class="field-label" for="patGroupFilter" style="margin:0;">Category:</label>
-            <select id="patGroupFilter" onchange="populatePatternPersonDropdown(); renderLateAbsentPattern();">
-              <option value="all">All (Office Staff + Daily Labour)</option>
-              <option value="staff">Office Staff Only</option>
-              <option value="labour">Daily Labour Only</option>
-            </select>
+              <label class="field-label" for="patToDate" style="margin:0;">To:</label>
+              <input type="date" id="patToDate" onchange="populatePatternPersonDropdown(); renderLateAbsentPattern();" />
 
-            <label class="field-label" for="patPersonSelect" style="margin:0;">Single Person:</label>
-            <select id="patPersonSelect" onchange="document.getElementById('patPersonSearch').value = ''; renderLateAbsentPattern();">
-              <option value="__ALL__">-- All Persons in Selection --</option>
-            </select>
+              <label class="field-label" for="patGroupFilter" style="margin:0;">Category:</label>
+              <select id="patGroupFilter" onchange="populatePatternPersonDropdown(); renderLateAbsentPattern();">
+                <option value="all">All (Office Staff + Daily Labour)</option>
+                <option value="staff">Office Staff Only</option>
+                <option value="labour">Daily Labour Only</option>
+              </select>
 
-            <label class="field-label" for="patPersonSearch" style="margin:0;">Search Name / ID:</label>
-            <input type="text" id="patPersonSearch" placeholder="Type name or ID (e.g. Yeakub / SCI 507)" style="min-width:210px;" oninput="onPatternSearchInput()" />
+              <label class="field-label" for="patPersonSelect" style="margin:0;">Single Person:</label>
+              <select id="patPersonSelect" onchange="document.getElementById('patPersonSearch').value = ''; renderLateAbsentPattern();">
+                <option value="__ALL__">-- All Persons in Selection --</option>
+              </select>
 
-            <button type="button" class="ghost-btn mini-btn" onclick="clearPatternPersonFilter()">Reset Person</button>
+              <label class="field-label" for="patPersonSearch" style="margin:0;">Search Name / ID:</label>
+              <input type="text" id="patPersonSearch" placeholder="Type name or ID (e.g. Yeakub / SCI 507)" style="min-width:200px;" oninput="onPatternSearchInput()" />
 
-            <button type="button" onclick="renderLateAbsentPattern()">View Pattern Summary</button>
-            <button type="button" class="secondary" onclick="downloadPatternExcel()">Download Excel (.xlsx)</button>
-            <button type="button" class="pdf-btn" onclick="downloadPatternPDF()">Download PDF</button>
+              <button type="button" class="ghost-btn mini-btn" onclick="clearPatternPersonFilter()">Reset Person</button>
+
+              <button type="button" onclick="renderLateAbsentPattern()">View Pattern Report</button>
+              <button type="button" class="secondary" onclick="downloadPatternExcel()">Download Excel (.xlsx)</button>
+              <button type="button" class="pdf-btn" onclick="downloadPatternPDF()">Download PDF</button>
+              <button type="button" class="success" onclick="printAttendanceSection('pattern')">Print Report</button>
+            </div>
           </div>
 
           <div id="patternReportWrap" style="margin-top:16px;"></div>
+
+          <div class="print-only-footer">
+            <div>Prepared by</div>
+            <div><strong>Md. Ibrahim Hossain</strong></div>
+            <div class="print-sig-line"></div>
+            <div>Responsible Laboratory Chemist</div>
+            <div style="margin-top:4px; font-style:italic; color:#334155;">This document has been produced electronically and is valid without a signature.</div>
+          </div>
         </div>
       </div>
     </div>
@@ -949,7 +1001,7 @@
       </div>
 
       <div class="print-only-footer">
-        <div>Reported by</div>
+        <div>Prepared by</div>
         <div><strong>Md. Ibrahim Hossain</strong></div>
         <div class="print-sig-line"></div>
         <div>Responsible Laboratory Chemist</div>
@@ -1032,7 +1084,7 @@
       </div>
 
       <div class="print-only-footer">
-        <div>Reported by</div>
+        <div>Prepared by</div>
         <div><strong>Md. Ibrahim Hossain</strong></div>
         <div class="print-sig-line"></div>
         <div>Responsible Laboratory Chemist</div>
@@ -1228,6 +1280,19 @@
   let leaveQuotas = {};
   let leaveRecords = [];
   let activeLeaveSubTab = "entry";
+
+  function printAttendanceSection(sectionName) {
+    document.body.classList.remove("print-active-pattern", "print-active-individual");
+    if (sectionName === "pattern") {
+      document.body.classList.add("print-active-pattern");
+    } else if (sectionName === "individual") {
+      document.body.classList.add("print-active-individual");
+    }
+    window.print();
+    setTimeout(() => {
+      document.body.classList.remove("print-active-pattern", "print-active-individual");
+    }, 300);
+  }
 
   function isZahidulIslam(emp) {
     const idNorm = normalizeEmpKey(emp.id || emp.empId || "", "");
@@ -1963,10 +2028,6 @@
       };
     }
 
-    const empMap = new Map();
-    let totalLateEvents = 0;
-    let totalAbsentEvents = 0;
-
     function matchesSinglePersonFilter(row) {
       const rowKey = normalizeEmpKey(row.ID, row.Name);
       const idText = String(row.ID || "").trim().toLowerCase();
@@ -1991,25 +2052,25 @@
       return true;
     }
 
-    function ensurePatternEntry(row, categoryLabel) {
+    const lateRows = [];
+    const absentRows = [];
+    const summaryMap = new Map();
+
+    function ensureSummaryEntry(row, categoryLabel) {
       const key = normalizeEmpKey(row.ID, row.Name) || String(row.Name || "").trim().toLowerCase();
-      if (!key) return null;
-      if (!empMap.has(key)) {
-        empMap.set(key, {
+      if (!summaryMap.has(key)) {
+        summaryMap.set(key, {
           key,
           id: row.ID || "N/A",
           name: row.Name || "Unnamed",
           designation: row.Designation || "N/A",
           department: row.Department || "N/A",
           category: categoryLabel,
-          lateCount: 0,
-          absentCount: 0,
-          lateDates: [],
-          absentDates: [],
-          remarksList: []
+          totalLate: 0,
+          totalAbsent: 0
         });
       }
-      return empMap.get(key);
+      return summaryMap.get(key);
     }
 
     for (const d of dayKeys) {
@@ -2025,36 +2086,40 @@
       for (const grp of sets) {
         for (const r of grp.rows) {
           if (!matchesSinglePersonFilter(r)) continue;
-
           const st = norm(r.Status || "");
           if (st !== "late" && st !== "absent") continue;
 
-          const entry = ensurePatternEntry(r, grp.cat);
-          if (!entry) continue;
-
+          const sumEntry = ensureSummaryEntry(r, grp.cat);
           const ddmm = formatDateDDMMYYYY(d);
-          if (st === "late") {
-            entry.lateCount++;
-            totalLateEvents++;
-            entry.lateDates.push(ddmm);
-          } else if (st === "absent") {
-            entry.absentCount++;
-            totalAbsentEvents++;
-            entry.absentDates.push(ddmm);
-          }
+          const item = {
+            isoDate: d,
+            date: ddmm,
+            id: r.ID || "N/A",
+            name: r.Name || "Unnamed",
+            designation: r.Designation || "N/A",
+            department: r.Department || "N/A",
+            category: grp.cat,
+            inTime: r.In_Time || "00:00:00",
+            lateTime: r.Late_Time || "00:00:00",
+            status: st,
+            remarks: String(r.Remarks || "").trim()
+          };
 
-          if (r.Remarks && String(r.Remarks).trim()) {
-            entry.remarksList.push(`${ddmm}: ${String(r.Remarks).trim()}`);
+          if (st === "late") {
+            sumEntry.totalLate++;
+            lateRows.push(item);
+          } else if (st === "absent") {
+            sumEntry.totalAbsent++;
+            absentRows.push(item);
           }
         }
       }
     }
 
-    const rows = [...empMap.values()].sort((a, b) => {
-      const aTotal = a.lateCount + a.absentCount;
-      const bTotal = b.lateCount + b.absentCount;
-      if (bTotal !== aTotal) return bTotal - aTotal;
-      if (b.lateCount !== a.lateCount) return b.lateCount - a.lateCount;
+    const summaryRows = [...summaryMap.values()].sort((a, b) => {
+      const aSum = a.totalLate + a.totalAbsent;
+      const bSum = b.totalLate + b.totalAbsent;
+      if (bSum !== aSum) return bSum - aSum;
       return String(a.name).localeCompare(String(b.name));
     });
 
@@ -2068,9 +2133,9 @@
       toDate,
       groupFilter,
       dayKeys,
-      rows,
-      totalLateEvents,
-      totalAbsentEvents,
+      lateRows,
+      absentRows,
+      summaryRows,
       isSinglePersonMode,
       singlePersonLabel
     };
@@ -2086,23 +2151,111 @@
       return;
     }
 
-    const { fromDate, toDate, dayKeys, rows, totalLateEvents, totalAbsentEvents, isSinglePersonMode, singlePersonLabel } = data;
+    const { fromDate, toDate, dayKeys, lateRows, absentRows, summaryRows, isSinglePersonMode, singlePersonLabel } = data;
     const rangeLabel = `${formatDateDDMMYYYY(fromDate)} to ${formatDateDDMMYYYY(toDate)}`;
     const filterBadge = isSinglePersonMode
-      ? ` | <strong>Single Person Filter:</strong> ${escapeAttr(singlePersonLabel)}`
-      : ` | <strong>Mode:</strong> All Matching Persons`;
+      ? ` | <strong>Person:</strong> ${escapeAttr(singlePersonLabel)}`
+      : ` | <strong>Employees:</strong> ${summaryRows.length}`;
+
+    if (document.getElementById("patPrintSubtitle")) {
+      document.getElementById("patPrintSubtitle").textContent =
+        `174/4 Muradpur, Bandar, Narayanganj — Late & Absent Pattern (${rangeLabel}${isSinglePersonMode ? " | " + singlePersonLabel : ""})`;
+    }
 
     let html = `
       <p class="note">
         <strong>Period:</strong> ${escapeAttr(rangeLabel)} |
-        <strong>Saved Days Analyzed:</strong> ${dayKeys.length} |
-        <strong>Records Shown:</strong> ${rows.length}${filterBadge}
+        <strong>Saved Days Analyzed:</strong> ${dayKeys.length}${filterBadge}
       </p>
       <div class="stats">
-        <div class="stat-pill">Total Late Instances: ${totalLateEvents}</div>
-        <div class="stat-pill">Total Absent Instances: ${totalAbsentEvents}</div>
-        <div class="stat-pill">${isSinglePersonMode ? "Selected Person(s)" : "Employees Affected"}: ${rows.length}</div>
+        <div class="stat-pill">Total Late: ${lateRows.length}</div>
+        <div class="stat-pill">Total Absent: ${absentRows.length}</div>
+        <div class="stat-pill">Employees Matched: ${summaryRows.length}</div>
       </div>
+
+      <h3>1. Individual Late Log (One Row Per Date)</h3>
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>SL</th>
+              <th>Date</th>
+              <th>ID</th>
+              <th>Name</th>
+              <th>Designation</th>
+              <th>Department</th>
+              <th>In Time</th>
+              <th>Late Time</th>
+              <th>Status</th>
+              <th>Remarks</th>
+            </tr>
+          </thead>
+          <tbody>
+    `;
+
+    if (!lateRows.length) {
+      html += `<tr><td colspan="10" style="text-align:center; color:#94a3b8;">No Late records in the selected period.</td></tr>`;
+    } else {
+      lateRows.forEach((r, idx) => {
+        html += `
+          <tr class="row-late">
+            <td>${idx + 1}</td>
+            <td><strong>${escapeAttr(r.date)}</strong></td>
+            <td>${escapeAttr(r.id)}</td>
+            <td>${escapeAttr(r.name)}</td>
+            <td>${escapeAttr(r.designation)}</td>
+            <td>${escapeAttr(r.department)}</td>
+            <td>${escapeAttr(r.inTime)}</td>
+            <td>${escapeAttr(r.lateTime)}</td>
+            <td>${statusBadge(r.status)}</td>
+            <td>${escapeAttr(r.remarks || "—")}</td>
+          </tr>
+        `;
+      });
+    }
+    html += `</tbody></table></div>`;
+
+    html += `
+      <h3>2. Individual Absent Log (One Row Per Date)</h3>
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>SL</th>
+              <th>Date</th>
+              <th>ID</th>
+              <th>Name</th>
+              <th>Designation</th>
+              <th>Department</th>
+              <th>Status</th>
+              <th>Remarks</th>
+            </tr>
+          </thead>
+          <tbody>
+    `;
+
+    if (!absentRows.length) {
+      html += `<tr><td colspan="8" style="text-align:center; color:#94a3b8;">No Absent records in the selected period.</td></tr>`;
+    } else {
+      absentRows.forEach((r, idx) => {
+        html += `
+          <tr class="row-absent">
+            <td>${idx + 1}</td>
+            <td><strong>${escapeAttr(r.date)}</strong></td>
+            <td>${escapeAttr(r.id)}</td>
+            <td>${escapeAttr(r.name)}</td>
+            <td>${escapeAttr(r.designation)}</td>
+            <td>${escapeAttr(r.department)}</td>
+            <td>${statusBadge(r.status)}</td>
+            <td>${escapeAttr(r.remarks || "—")}</td>
+          </tr>
+        `;
+      });
+    }
+    html += `</tbody></table></div>`;
+
+    html += `
+      <h3>3. Summary (Total Late &amp; Total Absent)</h3>
       <div class="table-responsive">
         <table>
           <thead>
@@ -2112,42 +2265,33 @@
               <th>Name</th>
               <th>Designation</th>
               <th>Department</th>
-              <th>Late Count</th>
-              <th>Absent Count</th>
-              <th>Late Dates</th>
-              <th>Absent Dates</th>
-              <th>Remarks</th>
+              <th>Total Late</th>
+              <th>Total Absent</th>
             </tr>
           </thead>
           <tbody>
     `;
 
-    if (!rows.length) {
-      const emptyMsg = isSinglePersonMode
-        ? `No Late or Absent records found for <strong>${escapeAttr(singlePersonLabel)}</strong> in the selected date range (${escapeAttr(rangeLabel)}).`
-        : `No Late or Absent records found in the selected date range (${escapeAttr(rangeLabel)}).`;
-      html += `<tr><td colspan="10" style="text-align:center; color:#94a3b8;">${emptyMsg}</td></tr>`;
+    if (!summaryRows.length) {
+      html += `<tr><td colspan="7" style="text-align:center; color:#94a3b8;">No summary records found.</td></tr>`;
     } else {
-      rows.forEach((r, idx) => {
-        const rowClass = r.absentCount > 0 ? "row-absent" : (r.lateCount > 0 ? "row-late" : "");
+      summaryRows.forEach((s, idx) => {
+        const rowClass = s.totalAbsent > 0 ? "row-absent" : (s.totalLate > 0 ? "row-late" : "");
         html += `
           <tr class="${rowClass}">
             <td>${idx + 1}</td>
-            <td>${escapeAttr(r.id)}</td>
-            <td>${escapeAttr(r.name)}</td>
-            <td>${escapeAttr(r.designation)}</td>
-            <td>${escapeAttr(r.department)}</td>
-            <td><strong>${r.lateCount}</strong></td>
-            <td><strong>${r.absentCount}</strong></td>
-            <td>${escapeAttr(r.lateDates.join(", ") || "—")}</td>
-            <td>${escapeAttr(r.absentDates.join(", ") || "—")}</td>
-            <td>${escapeAttr(r.remarksList.join(" | ") || "—")}</td>
+            <td>${escapeAttr(s.id)}</td>
+            <td>${escapeAttr(s.name)}</td>
+            <td>${escapeAttr(s.designation)}</td>
+            <td>${escapeAttr(s.department)}</td>
+            <td><strong>${s.totalLate}</strong></td>
+            <td><strong>${s.totalAbsent}</strong></td>
           </tr>
         `;
       });
     }
-
     html += `</tbody></table></div>`;
+
     wrap.innerHTML = html;
   }
 
@@ -2158,32 +2302,56 @@
       return;
     }
 
-    const { fromDate, toDate, rows, totalLateEvents, totalAbsentEvents, isSinglePersonMode, singlePersonLabel } = data;
-    const exportRows = rows.map((r, i) => ({
+    const { fromDate, toDate, lateRows, absentRows, summaryRows, isSinglePersonMode, singlePersonLabel } = data;
+    const wb = XLSX.utils.book_new();
+
+    const lateSheetData = lateRows.map((r, i) => ({
       SL: i + 1,
+      Date: r.date,
       ID: r.id,
       Name: r.name,
       Designation: r.designation,
       Department: r.department,
-      Category: r.category,
-      "Late Count": r.lateCount,
-      "Absent Count": r.absentCount,
-      "Late Dates": r.lateDates.join(", "),
-      "Absent Dates": r.absentDates.join(", "),
-      Remarks: r.remarksList.join(" | ")
+      "In Time": r.inTime,
+      "Late Time": r.lateTime,
+      Status: r.status,
+      Remarks: r.remarks || ""
     }));
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(lateSheetData.length ? lateSheetData : [{ Note: "No Late records" }]), "Late_Log");
 
-    exportRows.push({});
-    exportRows.push({
-      SL: "Summary",
+    const absentSheetData = absentRows.map((r, i) => ({
+      SL: i + 1,
+      Date: r.date,
+      ID: r.id,
+      Name: r.name,
+      Designation: r.designation,
+      Department: r.department,
+      Status: r.status,
+      Remarks: r.remarks || ""
+    }));
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(absentSheetData.length ? absentSheetData : [{ Note: "No Absent records" }]), "Absent_Log");
+
+    const summarySheetData = summaryRows.map((s, i) => ({
+      SL: i + 1,
+      ID: s.id,
+      Name: s.name,
+      Designation: s.designation,
+      Department: s.department,
+      "Total Late": s.totalLate,
+      "Total Absent": s.totalAbsent
+    }));
+    summarySheetData.push({});
+    summarySheetData.push({
+      SL: "Grand Total",
       ID: `Period: ${formatDateDDMMYYYY(fromDate)} to ${formatDateDDMMYYYY(toDate)}`,
-      Name: isSinglePersonMode ? `Person: ${singlePersonLabel}` : `Employees Affected: ${rows.length}`,
-      "Late Count": totalLateEvents,
-      "Absent Count": totalAbsentEvents
+      Name: isSinglePersonMode ? `Person: ${singlePersonLabel}` : `Employees: ${summaryRows.length}`,
+      "Total Late": lateRows.length,
+      "Total Absent": absentRows.length
     });
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(summarySheetData), "Summary");
 
     const suffix = isSinglePersonMode ? "_Single_Person" : "";
-    downloadExcel(exportRows, `Late_Absent_Pattern${suffix}_${fromDate}_to_${toDate}.xlsx`);
+    XLSX.writeFile(wb, `Late_Absent_Pattern${suffix}_${fromDate}_to_${toDate}.xlsx`);
   }
 
   async function downloadPatternPDF() {
@@ -2193,11 +2361,11 @@
       return;
     }
 
-    const { fromDate, toDate, dayKeys, rows, totalLateEvents, totalAbsentEvents, isSinglePersonMode, singlePersonLabel } = data;
+    const { fromDate, toDate, dayKeys, lateRows, absentRows, summaryRows, isSinglePersonMode, singlePersonLabel } = data;
     const logoInfo = await loadLogoDataUrl();
     const printedAtText = formatPrintTimestamp(new Date());
     const { jsPDF } = window.jspdf;
-    const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+    const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
 
     const pageWidth = doc.internal.pageSize.getWidth();
     const pageHeight = doc.internal.pageSize.getHeight();
@@ -2217,112 +2385,99 @@
     doc.setFont("arial", "bold");
     doc.setFontSize(9.6);
     doc.setTextColor(30, 58, 138);
-    doc.text(isSinglePersonMode ? "Individual Late & Absent Pattern Report" : "Late & Absent Pattern Summary Report", leftMargin, 22.8);
+    doc.text("Late & Absent Pattern Report", leftMargin, 22.8);
 
     if (logoInfo && logoInfo.dataUrl) {
-      const boxMaxH = 15;
-      const boxMaxW = 34;
+      const boxMaxH = 15, boxMaxW = 34;
       const ratio = logoInfo.width / logoInfo.height;
-      let drawH = boxMaxH;
-      let drawW = drawH * ratio;
-      if (drawW > boxMaxW) {
-        drawW = boxMaxW;
-        drawH = drawW / ratio;
-      }
-      const logoX = pageWidth - rightMargin - drawW;
-      doc.addImage(logoInfo.dataUrl, "PNG", logoX, 10.5, drawW, drawH);
+      let drawH = boxMaxH, drawW = drawH * ratio;
+      if (drawW > boxMaxW) { drawW = boxMaxW; drawH = drawW / ratio; }
+      doc.addImage(logoInfo.dataUrl, "PNG", pageWidth - rightMargin - drawW, 10.5, drawW, drawH);
     }
 
-    const filterInfoText = isSinglePersonMode ? `   |   Person: ${singlePersonLabel}` : `   |   Employees Affected: ${rows.length}`;
+    const personPart = isSinglePersonMode ? `   |   Person: ${singlePersonLabel}` : "";
     doc.setFont("arial", "normal");
-    doc.setFontSize(8.5);
+    doc.setFontSize(8.2);
     doc.setTextColor(15, 23, 42);
-    doc.text(`Period: ${formatDateDDMMYYYY(fromDate)} to ${formatDateDDMMYYYY(toDate)}   |   Saved Days Analyzed: ${dayKeys.length}${filterInfoText}`, leftMargin, 28.0);
+    doc.text(`Period: ${formatDateDDMMYYYY(fromDate)} to ${formatDateDDMMYYYY(toDate)}   |   Saved Days: ${dayKeys.length}${personPart}`, leftMargin, 27.6);
 
-    const headRow = ["SL", "ID", "Name", "Designation", "Department", "Late Count", "Absent Count", "Late Dates", "Absent Dates", "Remarks"];
-    const bodyRows = rows.length
-      ? rows.map((r, i) => [
-          String(i + 1),
-          r.id,
-          r.name,
-          r.designation,
-          r.department,
-          String(r.lateCount),
-          String(r.absentCount),
-          r.lateDates.join(", "),
-          r.absentDates.join(", "),
-          r.remarksList.join(" | ")
-        ])
-      : [["—", "—", isSinglePersonMode ? `No Late/Absent for ${singlePersonLabel}` : "No Late or Absent records in selected period", "", "", "0", "0", "", "", ""]];
+    let cursorY = 31.2;
+
+    doc.setFont("arial", "bold");
+    doc.setFontSize(8.8);
+    doc.text("1. Individual Late Log", leftMargin, cursorY);
 
     doc.autoTable({
-      startY: 31.2,
-      head: [headRow],
-      body: bodyRows,
-      styles: {
-        font: "helvetica",
-        fontSize: 7.5,
-        cellPadding: 1.3,
-        fillColor: [255, 255, 255],
-        textColor: [15, 23, 42],
-        lineColor: [203, 213, 225],
-        lineWidth: 0.15,
-        overflow: "ellipsize"
-      },
-      headStyles: {
-        font: "helvetica",
-        fillColor: [241, 245, 249],
-        textColor: [15, 23, 42],
-        fontStyle: "bold"
-      },
-      margin: { left: leftMargin, right: rightMargin, top: 20, bottom: 34 }
+      startY: cursorY + 1.8,
+      head: [["SL", "Date", "ID", "Name", "Designation", "Department", "In Time", "Late Time", "Remarks"]],
+      body: lateRows.length
+        ? lateRows.map((r, i) => [String(i + 1), r.date, r.id, r.name, r.designation, r.department, r.inTime, r.lateTime, r.remarks || ""])
+        : [["—", "—", "—", "No Late records in selected period", "", "", "", "", ""]],
+      styles: { font: "helvetica", fontSize: 7.2, cellPadding: 1.1, fillColor: [255, 255, 255], textColor: [15, 23, 42], lineColor: [203, 213, 225], lineWidth: 0.15 },
+      headStyles: { font: "helvetica", fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: "bold" },
+      margin: { left: leftMargin, right: rightMargin, top: 18, bottom: 34 }
     });
 
-    const summaryLine = `Pattern Summary:   Total Late Instances: ${totalLateEvents}   |   Total Absent Instances: ${totalAbsentEvents}   |   ${isSinglePersonMode ? "Person: " + singlePersonLabel : "Employees Affected: " + rows.length}`;
-    let afterTableY = (doc.lastAutoTable && doc.lastAutoTable.finalY) ? doc.lastAutoTable.finalY + 5.2 : 42;
-    if (afterTableY > pageHeight - 34) {
-      doc.addPage("a4", "landscape");
-      afterTableY = 20;
-    }
+    cursorY = (doc.lastAutoTable && doc.lastAutoTable.finalY) ? doc.lastAutoTable.finalY + 5.5 : cursorY + 18;
+    if (cursorY > pageHeight - 52) { doc.addPage("a4", "portrait"); cursorY = 18; }
 
-    drawInlineSummaryLineInPDF(doc, summaryLine, pageWidth, leftMargin, rightMargin, afterTableY);
+    doc.setFont("arial", "bold");
+    doc.setFontSize(8.8);
+    doc.text("2. Individual Absent Log", leftMargin, cursorY);
+
+    doc.autoTable({
+      startY: cursorY + 1.8,
+      head: [["SL", "Date", "ID", "Name", "Designation", "Department", "Remarks"]],
+      body: absentRows.length
+        ? absentRows.map((r, i) => [String(i + 1), r.date, r.id, r.name, r.designation, r.department, r.remarks || ""])
+        : [["—", "—", "—", "No Absent records in selected period", "", "", ""]],
+      styles: { font: "helvetica", fontSize: 7.2, cellPadding: 1.1, fillColor: [255, 255, 255], textColor: [15, 23, 42], lineColor: [203, 213, 225], lineWidth: 0.15 },
+      headStyles: { font: "helvetica", fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: "bold" },
+      margin: { left: leftMargin, right: rightMargin, top: 18, bottom: 34 }
+    });
+
+    cursorY = (doc.lastAutoTable && doc.lastAutoTable.finalY) ? doc.lastAutoTable.finalY + 5.5 : cursorY + 18;
+    if (cursorY > pageHeight - 52) { doc.addPage("a4", "portrait"); cursorY = 18; }
+
+    doc.setFont("arial", "bold");
+    doc.setFontSize(8.8);
+    doc.text("3. Summary (Total Late & Total Absent)", leftMargin, cursorY);
+
+    doc.autoTable({
+      startY: cursorY + 1.8,
+      head: [["SL", "ID", "Name", "Designation", "Department", "Total Late", "Total Absent"]],
+      body: summaryRows.length
+        ? summaryRows.map((s, i) => [String(i + 1), s.id, s.name, s.designation, s.department, String(s.totalLate), String(s.totalAbsent)])
+        : [["—", "—", "No summary records", "", "", "0", "0"]],
+      styles: { font: "helvetica", fontSize: 7.4, cellPadding: 1.2, fillColor: [255, 255, 255], textColor: [15, 23, 42], lineColor: [203, 213, 225], lineWidth: 0.15 },
+      headStyles: { font: "helvetica", fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: "bold" },
+      margin: { left: leftMargin, right: rightMargin, top: 18, bottom: 34 }
+    });
+
+    const summaryLine = `Grand Summary:   Total Late: ${lateRows.length}   |   Total Absent: ${absentRows.length}   |   Employees: ${summaryRows.length}`;
+    let afterY = (doc.lastAutoTable && doc.lastAutoTable.finalY) ? doc.lastAutoTable.finalY + 4.8 : cursorY + 18;
+    if (afterY > pageHeight - 34) { doc.addPage("a4", "portrait"); afterY = 20; }
+    drawInlineSummaryLineInPDF(doc, summaryLine, pageWidth, leftMargin, rightMargin, afterY);
 
     const totalPages = doc.internal.getNumberOfPages();
     const nameText = "Md. Ibrahim Hossain";
     for (let p = 1; p <= totalPages; p++) {
       doc.setPage(p);
       const footerBottomAnchor = pageHeight - 13.5;
-
       if (p === totalPages) {
-        doc.setFont("arial", "normal");
-        doc.setFontSize(8.0);
-        doc.setTextColor(71, 85, 105);
-        doc.text("Reported by", leftMargin, footerBottomAnchor - 13.5);
-
-        doc.setFont("arial", "bold");
-        doc.setFontSize(8.6);
-        doc.setTextColor(15, 23, 42);
+        doc.setFont("arial", "normal"); doc.setFontSize(8.0); doc.setTextColor(71, 85, 105);
+        doc.text("Prepared by", leftMargin, footerBottomAnchor - 13.5);
+        doc.setFont("arial", "bold"); doc.setFontSize(8.6); doc.setTextColor(15, 23, 42);
         doc.text(nameText, leftMargin, footerBottomAnchor - 9.4);
-
         const nameWidth = doc.getTextWidth(nameText);
-        doc.setDrawColor(71, 85, 105);
-        doc.setLineWidth(0.4);
+        doc.setDrawColor(71, 85, 105); doc.setLineWidth(0.4);
         doc.line(leftMargin, footerBottomAnchor - 7.6, leftMargin + nameWidth + 5, footerBottomAnchor - 7.6);
-
-        doc.setFont("arial", "normal");
-        doc.setFontSize(8.0);
-        doc.setTextColor(30, 58, 138);
+        doc.setFont("arial", "normal"); doc.setFontSize(8.0); doc.setTextColor(30, 58, 138);
         doc.text("Responsible Laboratory Chemist", leftMargin, footerBottomAnchor - 3.8);
-
-        doc.setFont("arial", "italic");
-        doc.setFontSize(7.2);
-        doc.setTextColor(71, 85, 105);
+        doc.setFont("arial", "italic"); doc.setFontSize(7.2); doc.setTextColor(71, 85, 105);
         doc.text("This document has been produced electronically and is valid without a signature.", leftMargin, footerBottomAnchor + 0.4);
       }
-
-      doc.setFont("arial", "normal");
-      doc.setFontSize(7.0);
-      doc.setTextColor(30, 41, 59);
+      doc.setFont("arial", "normal"); doc.setFontSize(7.0); doc.setTextColor(30, 41, 59);
       doc.text(`Printed: ${printedAtText}`, leftMargin, pageHeight - 7.2);
       doc.text(`Page ${p} of ${totalPages}`, pageWidth - rightMargin, pageHeight - 7.2, { align: "right" });
     }
@@ -2565,7 +2720,7 @@
       const footerBottomAnchor = pageHeight - 13.5;
       if (p === totalPages) {
         doc.setFont("arial", "normal"); doc.setFontSize(8.0); doc.setTextColor(71, 85, 105);
-        doc.text("Reported by", leftMargin, footerBottomAnchor - 13.5);
+        doc.text("Prepared by", leftMargin, footerBottomAnchor - 13.5);
         doc.setFont("arial", "bold"); doc.setFontSize(8.6); doc.setTextColor(15, 23, 42);
         doc.text(nameText, leftMargin, footerBottomAnchor - 9.4);
         const nameWidth = doc.getTextWidth(nameText);
@@ -3158,7 +3313,7 @@
     }
 
     doc.setFont("arial", "normal"); doc.setFontSize(8.0); doc.setTextColor(71, 85, 105);
-    doc.text("Reported by", leftMargin, footerBottomAnchor - 13.5);
+    doc.text("Prepared by", leftMargin, footerBottomAnchor - 13.5);
     doc.setFont("arial", "bold"); doc.setFontSize(8.6); doc.setTextColor(15, 23, 42);
     doc.text(nameText, leftMargin, footerBottomAnchor - 9.4);
 
