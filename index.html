@@ -575,7 +575,7 @@
     @media print {
       @page {
         size: A4 portrait;
-        margin: 12mm;
+        margin: 12mm 12mm 16mm 12mm;
       }
       * {
         -webkit-print-color-adjust: exact !important;
@@ -596,6 +596,7 @@
         display: none !important;
       }
 
+      /* Late & Absent Pattern Print */
       body.print-active-pattern #patternSubView,
       body.print-active-pattern #patternSubView > .sw-window-body,
       body.print-active-pattern #patternSubView > .sw-window-body > .card {
@@ -650,13 +651,44 @@
         content: "Page " counter(page);
       }
 
+      /* Individual Attendance Print */
       body.print-active-individual #individualSubView,
       body.print-active-individual #individualSubView > .sw-window-body,
       body.print-active-individual #individualSubView > .sw-window-body > .card {
         display: block !important;
       }
-      body:not(.print-active-pattern):not(.print-active-individual) #individualSubView {
+      body.print-active-individual .ind-print-summary {
         display: block !important;
+        margin: 8px 0 10px;
+        padding: 6px 8px;
+        border: 1px solid #cbd5e1;
+        background: #f8fafc !important;
+        font-size: 8.6px;
+        font-weight: 700;
+        color: #0f172a;
+      }
+      body.print-active-individual .ind-print-meta {
+        display: block !important;
+        margin-bottom: 8px;
+        font-size: 8.5px;
+        color: #0f172a;
+      }
+      body.print-active-individual .pattern-print-footer {
+        display: flex !important;
+        align-items: center;
+        justify-content: space-between;
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        border-top: 1px solid #cbd5e1;
+        padding-top: 4px;
+        background: #ffffff !important;
+        font-size: 8px;
+        color: #0f172a;
+      }
+      body.print-active-individual .pattern-print-footer .page-num-auto::after {
+        content: "Page " counter(page);
       }
 
       .container, .card, .sw-window, .sw-window-body, .workspace-main, #attendanceView {
@@ -745,9 +777,18 @@
         appearance: none;
         -webkit-appearance: none;
       }
-      body:not(.print-active-pattern) .print-only-footer {
+      body:not(.print-active-pattern):not(.print-active-individual) .print-only-footer {
         display: block !important;
         margin-top: 14px;
+        page-break-inside: avoid;
+        font-family: Arial, Helvetica, sans-serif !important;
+        font-size: 8.8px;
+        color: #0f172a;
+      }
+      body.print-active-individual .print-only-footer {
+        display: block !important;
+        margin-top: 12px;
+        margin-bottom: 18px;
         page-break-inside: avoid;
         font-family: Arial, Helvetica, sans-serif !important;
         font-size: 8.8px;
@@ -900,7 +941,7 @@
 
         <div class="no-print">
           <h2>Individual Attendance Report</h2>
-          <p class="subtitle">Select a custom <strong>From</strong> and <strong>To</strong> date range and an employee from saved attendance records to view Present, Late, Absent, and Casual Leave counts, plus export to Excel or PDF.</p>
+          <p class="subtitle">Select a custom <strong>From</strong> and <strong>To</strong> date range and an employee from saved attendance records to view Present, Late, Absent, and Casual Leave records, plus export or print.</p>
 
           <div class="controls-row" style="border-top:none; padding-top:6px; margin-top:8px;">
             <label class="field-label" for="indFromDate" style="margin:0;">From:</label>
@@ -927,6 +968,11 @@
           <div class="print-sig-line"></div>
           <div>Responsible Laboratory Chemist</div>
           <div style="margin-top:4px; font-style:italic; color:#334155;">This document has been produced electronically and is valid without a signature.</div>
+        </div>
+
+        <div class="pattern-print-footer">
+          <span id="indPrintLeftFooter">Printed: —</span>
+          <span class="page-num-auto"></span>
         </div>
       </div>
       </div>
@@ -1354,6 +1400,9 @@
       if (leftFoot) leftFoot.textContent = `Printed: ${formatPrintTimestamp(new Date())}`;
       document.body.classList.add("print-active-pattern");
     } else if (sectionName === "individual") {
+      renderIndividualAttendance();
+      const indFoot = document.getElementById("indPrintLeftFooter");
+      if (indFoot) indFoot.textContent = `Printed: ${formatPrintTimestamp(new Date())}`;
       document.body.classList.add("print-active-individual");
     }
     window.print();
@@ -2489,7 +2538,7 @@
       `174/4, Muradpur, Bandar, Narayanganj — Individual Attendance (${empInfo.name || empInfo.id} | ${rangeLabel})`;
 
     let html = `
-      <p class="note">
+      <p class="note ind-print-meta">
         <strong>Employee:</strong> ${escapeAttr(empInfo.name || "N/A")} (${escapeAttr(empInfo.id)}) |
         <strong>Designation:</strong> ${escapeAttr(empInfo.designation || "N/A")} |
         <strong>Department:</strong> ${escapeAttr(empInfo.department || "N/A")} |
@@ -2501,6 +2550,9 @@
         <div class="stat-pill">Late: ${lateDays}</div>
         <div class="stat-pill">Absent: ${absentDays}</div>
         <div class="stat-pill">Casual Leave: ${casualDays}</div>
+      </div>
+      <div class="ind-print-summary" style="display:none;">
+        Summary: Present: ${presentDays} &nbsp;|&nbsp; Late: ${lateDays} &nbsp;|&nbsp; Absent: ${absentDays} &nbsp;|&nbsp; Casual Leave: ${casualDays} &nbsp;|&nbsp; Total Days: ${logs.length}
       </div>
       <div class="table-responsive">
         <table>
@@ -2602,6 +2654,20 @@
       body: logs.map((r, i) => [String(i + 1), formatDateDDMMYYYY(r.date), r.inTime, r.lateTime, r.status, r.remarks || ""]),
       styles: { font: "helvetica", fontSize: 8.0, cellPadding: 1.5, fillColor: [255, 255, 255], textColor: [15, 23, 42], lineColor: [203, 213, 225], lineWidth: 0.15 },
       headStyles: { font: "helvetica", fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: "bold" },
+      didParseCell: function (hookData) {
+        if (hookData.section === "body" && logs[hookData.row.index]) {
+          const st = norm(logs[hookData.row.index].status || "");
+          if (st === "absent") {
+            hookData.cell.styles.fillColor = [220, 38, 38];
+            hookData.cell.styles.textColor = [255, 255, 255];
+            hookData.cell.styles.fontStyle = "bold";
+          } else if (st === "late") {
+            hookData.cell.styles.fillColor = [250, 204, 21];
+            hookData.cell.styles.textColor = [15, 23, 42];
+            hookData.cell.styles.fontStyle = "bold";
+          }
+        }
+      },
       margin: { left: leftMargin, right: rightMargin, top: 20, bottom: 36 }
     });
 
