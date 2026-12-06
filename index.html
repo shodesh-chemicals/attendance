@@ -999,7 +999,7 @@
         </div>
         <div class="sw-window-body">
           <h2>Leave Management &amp; Balance Tracker</h2>
-          <p class="subtitle">Track annual Casual Leave (CL), Sick Leave (SL), and Earned Leave (EL) quotas, save leave applications with reasons/references and approval status, and automatically sync approved leave into daily/individual attendance.</p>
+          <p class="subtitle">Leave Year: <strong>July – June</strong> (12 Casual Leaves per year; Government Holidays are separate). Consumed leaves from PDF reports up to 06 Dec, 2026 are pre-loaded (Md Zahidul Islam left blank).</p>
 
           <div class="sub-tabs" style="margin-top:12px;">
             <button type="button" id="subLeaveEntryBtn" class="sub-btn active" onclick="switchLeaveSubTab('entry')">Leave Entry &amp; Logs</button>
@@ -1019,9 +1019,8 @@
               <div>
                 <label class="field-label" for="leaveTypeSelect">Leave Type *</label>
                 <select id="leaveTypeSelect" style="width:100%;">
-                  <option value="Casual Leave">Casual Leave (CL)</option>
-                  <option value="Sick Leave">Sick Leave (SL)</option>
-                  <option value="Earned Leave">Earned Leave (EL)</option>
+                  <option value="Casual Leave">Casual Leave (12/yr, Jul–Jun)</option>
+                  <option value="Government Holiday">Government Holiday (HD)</option>
                 </select>
               </div>
               <div>
@@ -1072,10 +1071,10 @@
           <!-- SUB-WINDOW 2: ANNUAL QUOTAS & BALANCES -->
           <div id="leaveBalancesPanel" style="display:none; margin-top:14px;">
             <h3>Annual Leave Quotas &amp; Remaining Balances</h3>
-            <p class="subtitle">Set annual CL, SL, and EL quotas per employee. Approved leaves automatically deduct from the corresponding balance.</p>
+            <p class="subtitle">Leave year runs <strong>July to June</strong> (new 12 Casual Leaves added in July; previous cycle resets). Md Zahidul Islam is intentionally kept blank.</p>
             <div class="controls-row" style="border-top:none; padding-top:4px; margin-top:6px; margin-bottom:12px;">
               <button type="button" class="success" onclick="saveLeaveQuotas()">Save Annual Quotas</button>
-              <button type="button" class="danger" onclick="resetLeaveQuotasDefault()">Reset Default Quotas (CL 10 / SL 14 / EL 15)</button>
+              <button type="button" class="danger" onclick="resetLeaveQuotasDefault()">Reset Default Quotas (12 CL / Jul–Jun)</button>
             </div>
             <div class="table-responsive" id="leaveBalancesTableWrap"></div>
           </div>
@@ -1161,13 +1160,121 @@
   ];
 
 
-  const LEAVE_QUOTA_STORAGE_KEY = "shodesh_leave_quotas_v1";
-  const LEAVE_RECORDS_STORAGE_KEY = "shodesh_leave_records_v1";
-  const DEFAULT_LEAVE_QUOTA = { cl: 10, sl: 14, el: 15 };
+  const LEAVE_QUOTA_STORAGE_KEY = "shodesh_leave_quotas_v2";
+  const LEAVE_RECORDS_STORAGE_KEY = "shodesh_leave_records_v2";
+  const LEAVE_YEAR_LABEL = "July 2026 – June 2027";
+  const DEFAULT_LEAVE_QUOTA = { cl: 12 };
+
+
+  const INITIAL_CONSUMED_SEED_KEY = "shodesh_leave_consumed_seed_v1";
+  const INITIAL_CONSUMED_LEAVES = [
+    // Md. Kaowsar Khan (ST930): Casual Leave 6/12 -> 6 consumed
+    {
+      id: "SEED-ST930-CL",
+      empKey: "st930",
+      empId: "ST930",
+      empName: "Md. Kaowsar Khan",
+      dept: "Admin",
+      designation: "Security Superviser",
+      leaveType: "Casual Leave",
+      fromDate: "2026-07-01",
+      toDate: "2026-07-06",
+      days: 6,
+      status: "Approved",
+      reason: "Consumed leave prior to 06 Dec, 2026 (July–June cycle)",
+      reference: "PDF Report (06 Dec, 2026)",
+      createdAt: "2026-12-06",
+      isSeed: true
+    },
+    // Md Ibrahim Hossain (SCI535): Casual Leave 4/10 -> 6 consumed
+    {
+      id: "SEED-SCI535-CL",
+      empKey: "sci535",
+      empId: "SCI535",
+      empName: "Md Ibrahim Hossain",
+      dept: "Admin",
+      designation: "Security Guard",
+      leaveType: "Casual Leave",
+      fromDate: "2026-07-01",
+      toDate: "2026-07-06",
+      days: 6,
+      status: "Approved",
+      reason: "Consumed leave prior to 06 Dec, 2026 (July–June cycle)",
+      reference: "PDF Report (06 Dec, 2026)",
+      createdAt: "2026-12-06",
+      isSeed: true
+    },
+    // Md. Ibrahim Hossain (SCI541): Casual Leave 7/9 -> 2 consumed
+    {
+      id: "SEED-SCI541-CL",
+      empKey: "sci541",
+      empId: "SCI541",
+      empName: "Md. Ibrahim Hossain",
+      dept: "Production",
+      designation: "Assistant Chemist",
+      leaveType: "Casual Leave",
+      fromDate: "2026-07-01",
+      toDate: "2026-07-02",
+      days: 2,
+      status: "Approved",
+      reason: "Consumed leave prior to 06 Dec, 2026 (July–June cycle)",
+      reference: "PDF Report (06 Dec, 2026)",
+      createdAt: "2026-12-06",
+      isSeed: true
+    },
+    // Mohammad Rahmatullah (SCI542): Casual Leave 8/9 -> 1 consumed
+    {
+      id: "SEED-SCI542-CL",
+      empKey: "sci542",
+      empId: "SCI542",
+      empName: "Mohammad Rahmatullah",
+      dept: "Store",
+      designation: "Executive",
+      leaveType: "Casual Leave",
+      fromDate: "2026-07-01",
+      toDate: "2026-07-01",
+      days: 1,
+      status: "Approved",
+      reason: "Consumed leave prior to 06 Dec, 2026 (July–June cycle)",
+      reference: "PDF Report (06 Dec, 2026)",
+      createdAt: "2026-12-06",
+      isSeed: true
+    },
+    // Md Mosaraf Hossain (SCI518): Casual Leave 10/12 -> 2 consumed
+    {
+      id: "SEED-SCI518-CL",
+      empKey: "sci518",
+      empId: "SCI518",
+      empName: "Md Mosaraf Hossain",
+      dept: "Electrical",
+      designation: "Electrician",
+      leaveType: "Casual Leave",
+      fromDate: "2026-07-01",
+      toDate: "2026-07-02",
+      days: 2,
+      status: "Approved",
+      reason: "Consumed leave prior to 06 Dec, 2026 (July–June cycle)",
+      reference: "PDF Report (06 Dec, 2026)",
+      createdAt: "2026-12-06",
+      isSeed: true
+    }
+    // Md. Al Amin Mondol (SCI522): 12/12 -> 0 consumed
+    // Md. Zakir Hosen (SCI543): 0 consumed
+    // Md. Shovo (SCI544): 0 consumed
+    // Md Nazirul Islam (SCI545): 0 consumed
+    // Md. Titas Shak (SCI546): 0 consumed
+    // Md Zahidul Islam (SCI530): left blank intentionally
+  ];
 
   let leaveQuotas = {};
   let leaveRecords = [];
   let activeLeaveSubTab = "entry";
+
+  function isZahidulIslam(emp) {
+    const idNorm = normalizeEmpKey(emp.id || emp.empId || "", "");
+    const nameNorm = String(emp.name || emp.empName || "").trim().toLowerCase();
+    return idNorm === "sci530" || nameNorm.includes("zahidul");
+  }
 
   function loadLeaveData() {
     try {
@@ -1182,6 +1289,18 @@
       leaveRecords = Array.isArray(savedR) ? savedR : [];
     } catch (e) {
       leaveRecords = [];
+    }
+
+    const seededFlag = localStorage.getItem(INITIAL_CONSUMED_SEED_KEY);
+    if (!seededFlag) {
+      const existingIds = new Set(leaveRecords.map(r => r.id));
+      for (const seed of INITIAL_CONSUMED_LEAVES) {
+        if (!existingIds.has(seed.id)) {
+          leaveRecords.push({ ...seed });
+        }
+      }
+      persistLeaveRecords();
+      localStorage.setItem(INITIAL_CONSUMED_SEED_KEY, "done");
     }
 
     ensureDefaultQuotasForAllEmployees();
@@ -1228,13 +1347,19 @@
   function ensureDefaultQuotasForAllEmployees() {
     const roster = getAllKnownEmployeesForLeave();
     for (const emp of roster) {
+      if (isZahidulIslam(emp)) {
+        if (!leaveQuotas[emp.key]) {
+          leaveQuotas[emp.key] = { cl: null, blank: true };
+        }
+        continue;
+      }
       if (!leaveQuotas[emp.key]) {
-        leaveQuotas[emp.key] = { ...DEFAULT_LEAVE_QUOTA };
+        leaveQuotas[emp.key] = { cl: 12, blank: false };
       } else {
+        const rawCl = leaveQuotas[emp.key].cl;
         leaveQuotas[emp.key] = {
-          cl: Number(leaveQuotas[emp.key].cl ?? DEFAULT_LEAVE_QUOTA.cl),
-          sl: Number(leaveQuotas[emp.key].sl ?? DEFAULT_LEAVE_QUOTA.sl),
-          el: Number(leaveQuotas[emp.key].el ?? DEFAULT_LEAVE_QUOTA.el)
+          cl: (rawCl === "" || rawCl === null || rawCl === undefined) ? null : Number(rawCl),
+          blank: Boolean(leaveQuotas[emp.key].blank)
         };
       }
     }
@@ -1506,11 +1631,15 @@
   }
 
   function computeEmployeeLeaveUsage(emp) {
+    if (isZahidulIslam(emp)) {
+      return { usedCL: "", pendingDays: "" };
+    }
+
     const targetKey = emp.key;
     const targetIdNorm = normalizeEmpKey(emp.id, "");
     const targetNameNorm = String(emp.name || "").trim().toLowerCase();
 
-    let usedCL = 0, usedSL = 0, usedEL = 0, pendingDays = 0;
+    let usedCL = 0, pendingDays = 0;
 
     for (const rec of leaveRecords) {
       const recKey = rec.empKey || normalizeEmpKey(rec.empId, rec.empName);
@@ -1526,15 +1655,13 @@
 
       const dCount = Number(rec.days) || countInclusiveDays(rec.fromDate, rec.toDate) || 0;
       if (rec.status === "Approved") {
-        if (rec.leaveType === "Casual Leave") usedCL += dCount;
-        else if (rec.leaveType === "Sick Leave") usedSL += dCount;
-        else if (rec.leaveType === "Earned Leave") usedEL += dCount;
+        usedCL += dCount;
       } else if (rec.status === "Pending") {
         pendingDays += dCount;
       }
     }
 
-    return { usedCL, usedSL, usedEL, pendingDays };
+    return { usedCL, pendingDays };
   }
 
   function renderLeaveLogsTable() {
@@ -1616,15 +1743,10 @@
             <th>ID</th>
             <th>Employee</th>
             <th>Department</th>
-            <th>CL Quota</th>
-            <th>CL Used</th>
-            <th>CL Left</th>
-            <th>SL Quota</th>
-            <th>SL Used</th>
-            <th>SL Left</th>
-            <th>EL Quota</th>
-            <th>EL Used</th>
-            <th>EL Left</th>
+            <th>Leave Cycle</th>
+            <th>Yearly CL Quota</th>
+            <th>CL Consumed</th>
+            <th>CL Remaining</th>
             <th>Pending</th>
           </tr>
         </thead>
@@ -1632,11 +1754,30 @@
     `;
 
     roster.forEach((emp, idx) => {
-      const q = leaveQuotas[emp.key] || { ...DEFAULT_LEAVE_QUOTA };
+      const zahidBlank = isZahidulIslam(emp);
+      const q = leaveQuotas[emp.key] || { cl: zahidBlank ? null : 12, blank: zahidBlank };
       const usage = computeEmployeeLeaveUsage(emp);
-      const clLeft = Number(q.cl) - usage.usedCL;
-      const slLeft = Number(q.sl) - usage.usedSL;
-      const elLeft = Number(q.el) - usage.usedEL;
+
+      if (zahidBlank || q.blank || q.cl === null || q.cl === undefined) {
+        html += `
+          <tr>
+            <td>${idx + 1}</td>
+            <td>${escapeAttr(emp.id)}</td>
+            <td>${escapeAttr(emp.name)}</td>
+            <td>${escapeAttr(emp.dept)}</td>
+            <td>${LEAVE_YEAR_LABEL}</td>
+            <td><input type="text" class="cell-edit" style="width:72px; min-width:60px;" value="" oninput="onLeaveQuotaInput('${escapeAttr(emp.key)}', 'cl', this.value)" /></td>
+            <td></td>
+            <td></td>
+            <td></td>
+          </tr>
+        `;
+        return;
+      }
+
+      const clQuotaNum = Number(q.cl);
+      const clConsumedNum = Number(usage.usedCL || 0);
+      const clLeft = clQuotaNum - clConsumedNum;
 
       html += `
         <tr>
@@ -1644,15 +1785,10 @@
           <td>${escapeAttr(emp.id)}</td>
           <td>${escapeAttr(emp.name)}</td>
           <td>${escapeAttr(emp.dept)}</td>
-          <td><input type="text" class="cell-edit" style="width:62px; min-width:56px;" value="${escapeAttr(q.cl)}" oninput="onLeaveQuotaInput('${escapeAttr(emp.key)}', 'cl', this.value)" /></td>
-          <td>${usage.usedCL}</td>
+          <td>${LEAVE_YEAR_LABEL}</td>
+          <td><input type="text" class="cell-edit" style="width:72px; min-width:60px;" value="${escapeAttr(clQuotaNum)}" oninput="onLeaveQuotaInput('${escapeAttr(emp.key)}', 'cl', this.value)" /></td>
+          <td><strong>${clConsumedNum}</strong></td>
           <td><strong style="color:${clLeft < 0 ? '#f87171' : '#34d399'};">${clLeft}</strong></td>
-          <td><input type="text" class="cell-edit" style="width:62px; min-width:56px;" value="${escapeAttr(q.sl)}" oninput="onLeaveQuotaInput('${escapeAttr(emp.key)}', 'sl', this.value)" /></td>
-          <td>${usage.usedSL}</td>
-          <td><strong style="color:${slLeft < 0 ? '#f87171' : '#34d399'};">${slLeft}</strong></td>
-          <td><input type="text" class="cell-edit" style="width:62px; min-width:56px;" value="${escapeAttr(q.el)}" oninput="onLeaveQuotaInput('${escapeAttr(emp.key)}', 'el', this.value)" /></td>
-          <td>${usage.usedEL}</td>
-          <td><strong style="color:${elLeft < 0 ? '#f87171' : '#34d399'};">${elLeft}</strong></td>
           <td>${usage.pendingDays}</td>
         </tr>
       `;
@@ -1663,26 +1799,37 @@
   }
 
   function onLeaveQuotaInput(empKey, field, val) {
-    if (!leaveQuotas[empKey]) leaveQuotas[empKey] = { ...DEFAULT_LEAVE_QUOTA };
-    const num = parseInt(val, 10);
+    if (!leaveQuotas[empKey]) leaveQuotas[empKey] = { cl: 12, blank: false };
+    const trimmed = String(val ?? "").trim();
+    if (trimmed === "") {
+      leaveQuotas[empKey][field] = null;
+      leaveQuotas[empKey].blank = true;
+      return;
+    }
+    const num = parseInt(trimmed, 10);
     leaveQuotas[empKey][field] = isNaN(num) ? 0 : num;
+    leaveQuotas[empKey].blank = false;
   }
 
   function saveLeaveQuotas() {
     persistLeaveQuotas();
     renderLeaveBalancesTable();
-    document.getElementById("leaveSaveMsg").textContent = "Annual leave quotas saved in this browser.";
+    document.getElementById("leaveSaveMsg").textContent = "Casual Leave quotas (July–June cycle) saved in this browser.";
   }
 
   function resetLeaveQuotasDefault() {
     const roster = getAllKnownEmployeesForLeave();
     leaveQuotas = {};
     for (const emp of roster) {
-      leaveQuotas[emp.key] = { ...DEFAULT_LEAVE_QUOTA };
+      if (isZahidulIslam(emp)) {
+        leaveQuotas[emp.key] = { cl: null, blank: true };
+      } else {
+        leaveQuotas[emp.key] = { cl: 12, blank: false };
+      }
     }
     persistLeaveQuotas();
     renderLeaveBalancesTable();
-    document.getElementById("leaveSaveMsg").textContent = "Reset annual quotas to default (CL 10 / SL 14 / EL 15) for all employees.";
+    document.getElementById("leaveSaveMsg").textContent = "Reset Casual Leave quota to 12/year (July–June cycle; Md Zahidul Islam kept blank).";
   }
 
   const EMPLOYEE_STORAGE_KEY = "shodesh_employees_list_v2";
