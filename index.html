@@ -714,10 +714,11 @@
   <div id="attendanceView">
     <div class="card">
       <h2>Attendance Reports</h2>
-      <p class="subtitle">Switch between <strong>Daily & Monthly Attendance</strong> and <strong>Individual Attendance</strong>.</p>
+      <p class="subtitle">Switch between <strong>Daily &amp; Monthly Attendance</strong>, <strong>Individual Attendance</strong>, and <strong>Late &amp; Absent Pattern</strong>.</p>
       <div class="sub-tabs" style="margin-top:12px; margin-bottom:0;">
-        <button type="button" id="subDailyMonthlyBtn" class="sub-btn active" onclick="switchAttendanceSubTab('dailyMonthly')">Daily & Monthly Attendance</button>
+        <button type="button" id="subDailyMonthlyBtn" class="sub-btn active" onclick="switchAttendanceSubTab('dailyMonthly')">Daily &amp; Monthly Attendance</button>
         <button type="button" id="subIndividualBtn" class="sub-btn" onclick="switchAttendanceSubTab('individual')">Individual Attendance</button>
+        <button type="button" id="subPatternBtn" class="sub-btn" onclick="switchAttendanceSubTab('pattern')">Late &amp; Absent Pattern</button>
       </div>
     </div>
 
@@ -725,7 +726,7 @@
     <div id="dailyMonthlySubView" class="sw-window">
       <div class="sw-window-bar">
         <div class="sw-window-title"><span class="sw-window-dot"></span><span>Module Window: Daily &amp; Monthly Attendance</span></div>
-        <button type="button" class="ghost-btn mini-btn" onclick="switchAttendanceSubTab('individual')">Open Individual Window →</button>
+        <button type="button" class="ghost-btn mini-btn" onclick="switchAttendanceSubTab('pattern')">Late &amp; Absent Pattern →</button>
       </div>
       <div class="sw-window-body">
       <div class="card">
@@ -833,6 +834,41 @@
           <div style="margin-top:4px; font-style:italic; color:#334155;">This document has been produced electronically and is valid without a signature.</div>
         </div>
       </div>
+      </div>
+    </div>
+
+    <!-- LATE & ABSENT PATTERN SUB-WINDOW -->
+    <div id="patternSubView" class="sw-window" style="display:none;">
+      <div class="sw-window-bar">
+        <div class="sw-window-title"><span class="sw-window-dot"></span><span>Module Window: Late &amp; Absent Pattern Summary</span></div>
+        <button type="button" class="ghost-btn mini-btn" onclick="switchAttendanceSubTab('dailyMonthly')">← Back to Daily &amp; Monthly</button>
+      </div>
+      <div class="sw-window-body">
+        <div class="card">
+          <h2>Late &amp; Absent Pattern Summary</h2>
+          <p class="subtitle">Select a custom <strong>From</strong> and <strong>To</strong> date range to generate an employee-wise summary of how many times each employee was <strong>Late</strong> or <strong>Absent</strong>, along with dates and remarks, and export to <strong>Excel (.xlsx)</strong> or <strong>PDF</strong>.</p>
+
+          <div class="controls-row" style="border-top:none; padding-top:6px; margin-top:8px;">
+            <label class="field-label" for="patFromDate" style="margin:0;">From:</label>
+            <input type="date" id="patFromDate" onchange="renderLateAbsentPattern()" />
+
+            <label class="field-label" for="patToDate" style="margin:0;">To:</label>
+            <input type="date" id="patToDate" onchange="renderLateAbsentPattern()" />
+
+            <label class="field-label" for="patGroupFilter" style="margin:0;">Category:</label>
+            <select id="patGroupFilter" onchange="renderLateAbsentPattern()">
+              <option value="all">All (Office Staff + Daily Labour)</option>
+              <option value="staff">Office Staff Only</option>
+              <option value="labour">Daily Labour Only</option>
+            </select>
+
+            <button type="button" onclick="renderLateAbsentPattern()">View Pattern Summary</button>
+            <button type="button" class="secondary" onclick="downloadPatternExcel()">Download Excel (.xlsx)</button>
+            <button type="button" class="pdf-btn" onclick="downloadPatternPDF()">Download PDF</button>
+          </div>
+
+          <div id="patternReportWrap" style="margin-top:16px;"></div>
+        </div>
       </div>
     </div>
   </div>
@@ -1539,6 +1575,8 @@
 
     if (activeAttendanceSubTab === "individual") {
       renderIndividualAttendance();
+    } else if (activeAttendanceSubTab === "pattern") {
+      renderLateAbsentPattern();
     }
 
     document.getElementById("leaveSaveMsg").textContent =
@@ -1982,8 +2020,11 @@
 
     if (viewName === "attendance") {
       syncIndividualDateRangeDefaults();
+      syncPatternDateRangeDefaults();
       if (activeAttendanceSubTab === "individual") {
         renderIndividualAttendance();
+      } else if (activeAttendanceSubTab === "pattern") {
+        renderLateAbsentPattern();
       }
     } else if (viewName === "employees") {
       renderEmployeesSection();
@@ -2000,14 +2041,22 @@
   function switchAttendanceSubTab(subName) {
     activeAttendanceSubTab = subName;
     const isIndividual = subName === "individual";
-    document.getElementById("subDailyMonthlyBtn").classList.toggle("active", !isIndividual);
+    const isPattern = subName === "pattern";
+
+    document.getElementById("subDailyMonthlyBtn").classList.toggle("active", !isIndividual && !isPattern);
     document.getElementById("subIndividualBtn").classList.toggle("active", isIndividual);
-    document.getElementById("dailyMonthlySubView").style.display = isIndividual ? "none" : "block";
+    document.getElementById("subPatternBtn").classList.toggle("active", isPattern);
+
+    document.getElementById("dailyMonthlySubView").style.display = (!isIndividual && !isPattern) ? "block" : "none";
     document.getElementById("individualSubView").style.display = isIndividual ? "block" : "none";
+    document.getElementById("patternSubView").style.display = isPattern ? "block" : "none";
 
     if (isIndividual) {
       syncIndividualDateRangeDefaults();
       renderIndividualAttendance();
+    } else if (isPattern) {
+      syncPatternDateRangeDefaults();
+      renderLateAbsentPattern();
     }
   }
 
@@ -2039,6 +2088,364 @@
     }
 
     populateIndividualEmployeeDropdown();
+  }
+
+  function syncPatternDateRangeDefaults() {
+    const allSaved = JSON.parse(localStorage.getItem("attendance_records_v1") || "{}");
+    const dates = Object.keys(allSaved).sort();
+    const fromInput = document.getElementById("patFromDate");
+    const toInput = document.getElementById("patToDate");
+    if (!fromInput || !toInput) return;
+
+    if (!fromInput.value) {
+      fromInput.value = dates.length ? dates[0] : getFirstDayOfCurrentMonthISO();
+    }
+    if (!toInput.value) {
+      toInput.value = dates.length ? dates[dates.length - 1] : getTodayISO();
+    }
+  }
+
+  function buildLateAbsentPatternData() {
+    const fromDate = document.getElementById("patFromDate").value;
+    const toDate = document.getElementById("patToDate").value;
+    const groupFilter = document.getElementById("patGroupFilter").value || "all";
+    const allSaved = JSON.parse(localStorage.getItem("attendance_records_v1") || "{}");
+
+    if (fromDate && toDate && fromDate > toDate) {
+      return { error: "The <strong>From</strong> date cannot be later than the <strong>To</strong> date." };
+    }
+
+    const dayKeys = getFilteredSavedDates(fromDate, toDate);
+    if (!dayKeys.length) {
+      return {
+        error: `No saved daily attendance records found between <strong>${escapeAttr(fromDate || "start")}</strong> and <strong>${escapeAttr(toDate || "end")}</strong>. Save daily attendance first in <strong>Daily &amp; Monthly Attendance</strong>.`
+      };
+    }
+
+    const empMap = new Map();
+    let totalLateEvents = 0;
+    let totalAbsentEvents = 0;
+
+    function ensurePatternEntry(row, categoryLabel) {
+      const key = normalizeEmpKey(row.ID, row.Name) || String(row.Name || "").trim().toLowerCase();
+      if (!key) return null;
+      if (!empMap.has(key)) {
+        empMap.set(key, {
+          key,
+          id: row.ID || "N/A",
+          name: row.Name || "Unnamed",
+          designation: row.Designation || "N/A",
+          department: row.Department || "N/A",
+          category: categoryLabel,
+          lateCount: 0,
+          absentCount: 0,
+          lateDates: [],
+          absentDates: [],
+          remarksList: []
+        });
+      }
+      return empMap.get(key);
+    }
+
+    for (const d of dayKeys) {
+      const rec = allSaved[d];
+      const sets = [];
+      if (groupFilter === "all" || groupFilter === "staff") {
+        sets.push({ rows: rec.staff || [], cat: "Office Staff" });
+      }
+      if (groupFilter === "all" || groupFilter === "labour") {
+        sets.push({ rows: rec.labour || [], cat: "Daily Labour" });
+      }
+
+      for (const grp of sets) {
+        for (const r of grp.rows) {
+          const st = norm(r.Status || "");
+          if (st !== "late" && st !== "absent") continue;
+
+          const entry = ensurePatternEntry(r, grp.cat);
+          if (!entry) continue;
+
+          const ddmm = formatDateDDMMYYYY(d);
+          if (st === "late") {
+            entry.lateCount++;
+            totalLateEvents++;
+            entry.lateDates.push(ddmm);
+          } else if (st === "absent") {
+            entry.absentCount++;
+            totalAbsentEvents++;
+            entry.absentDates.push(ddmm);
+          }
+
+          if (r.Remarks && String(r.Remarks).trim()) {
+            entry.remarksList.push(`${ddmm}: ${String(r.Remarks).trim()}`);
+          }
+        }
+      }
+    }
+
+    const rows = [...empMap.values()].sort((a, b) => {
+      const aTotal = a.lateCount + a.absentCount;
+      const bTotal = b.lateCount + b.absentCount;
+      if (bTotal !== aTotal) return bTotal - aTotal;
+      if (b.lateCount !== a.lateCount) return b.lateCount - a.lateCount;
+      return String(a.name).localeCompare(String(b.name));
+    });
+
+    return {
+      fromDate,
+      toDate,
+      groupFilter,
+      dayKeys,
+      rows,
+      totalLateEvents,
+      totalAbsentEvents
+    };
+  }
+
+  function renderLateAbsentPattern() {
+    const data = buildLateAbsentPatternData();
+    const wrap = document.getElementById("patternReportWrap");
+    if (!wrap) return;
+
+    if (data.error) {
+      wrap.innerHTML = `<p class="note">${data.error}</p>`;
+      return;
+    }
+
+    const { fromDate, toDate, dayKeys, rows, totalLateEvents, totalAbsentEvents } = data;
+    const rangeLabel = `${formatDateDDMMYYYY(fromDate)} to ${formatDateDDMMYYYY(toDate)}`;
+
+    let html = `
+      <p class="note">
+        <strong>Period:</strong> ${escapeAttr(rangeLabel)} |
+        <strong>Saved Days Analyzed:</strong> ${dayKeys.length} |
+        <strong>Employees with Late / Absent:</strong> ${rows.length}
+      </p>
+      <div class="stats">
+        <div class="stat-pill">Total Late Instances: ${totalLateEvents}</div>
+        <div class="stat-pill">Total Absent Instances: ${totalAbsentEvents}</div>
+        <div class="stat-pill">Employees Affected: ${rows.length}</div>
+      </div>
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>SL</th>
+              <th>ID</th>
+              <th>Name</th>
+              <th>Designation</th>
+              <th>Department</th>
+              <th>Late Count</th>
+              <th>Absent Count</th>
+              <th>Late Dates</th>
+              <th>Absent Dates</th>
+              <th>Remarks</th>
+            </tr>
+          </thead>
+          <tbody>
+    `;
+
+    if (!rows.length) {
+      html += `<tr><td colspan="10" style="text-align:center; color:#94a3b8;">No Late or Absent records found in the selected date range (${escapeAttr(rangeLabel)}).</td></tr>`;
+    } else {
+      rows.forEach((r, idx) => {
+        const rowClass = r.absentCount > 0 ? "row-absent" : (r.lateCount > 0 ? "row-late" : "");
+        html += `
+          <tr class="${rowClass}">
+            <td>${idx + 1}</td>
+            <td>${escapeAttr(r.id)}</td>
+            <td>${escapeAttr(r.name)}</td>
+            <td>${escapeAttr(r.designation)}</td>
+            <td>${escapeAttr(r.department)}</td>
+            <td><strong>${r.lateCount}</strong></td>
+            <td><strong>${r.absentCount}</strong></td>
+            <td>${escapeAttr(r.lateDates.join(", ") || "—")}</td>
+            <td>${escapeAttr(r.absentDates.join(", ") || "—")}</td>
+            <td>${escapeAttr(r.remarksList.join(" | ") || "—")}</td>
+          </tr>
+        `;
+      });
+    }
+
+    html += `</tbody></table></div>`;
+    wrap.innerHTML = html;
+  }
+
+  function downloadPatternExcel() {
+    const data = buildLateAbsentPatternData();
+    if (data.error) {
+      alert("No saved attendance records available for the selected date range.");
+      return;
+    }
+
+    const { fromDate, toDate, rows, totalLateEvents, totalAbsentEvents } = data;
+    const exportRows = rows.map((r, i) => ({
+      SL: i + 1,
+      ID: r.id,
+      Name: r.name,
+      Designation: r.designation,
+      Department: r.department,
+      Category: r.category,
+      "Late Count": r.lateCount,
+      "Absent Count": r.absentCount,
+      "Late Dates": r.lateDates.join(", "),
+      "Absent Dates": r.absentDates.join(", "),
+      Remarks: r.remarksList.join(" | ")
+    }));
+
+    exportRows.push({});
+    exportRows.push({
+      SL: "Summary",
+      ID: `Period: ${formatDateDDMMYYYY(fromDate)} to ${formatDateDDMMYYYY(toDate)}`,
+      Name: `Employees Affected: ${rows.length}`,
+      "Late Count": totalLateEvents,
+      "Absent Count": totalAbsentEvents
+    });
+
+    downloadExcel(exportRows, `Late_Absent_Pattern_${fromDate}_to_${toDate}.xlsx`);
+  }
+
+  async function downloadPatternPDF() {
+    const data = buildLateAbsentPatternData();
+    if (data.error) {
+      alert("No saved attendance records available for the selected date range.");
+      return;
+    }
+
+    const { fromDate, toDate, dayKeys, rows, totalLateEvents, totalAbsentEvents } = data;
+    const logoInfo = await loadLogoDataUrl();
+    const printedAtText = formatPrintTimestamp(new Date());
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
+    const leftMargin = 14;
+    const rightMargin = 14;
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(13);
+    doc.setTextColor(15, 23, 42);
+    doc.text("Shodesh Chemical Industries", leftMargin, 14.3);
+
+    doc.setFont("arial", "normal");
+    doc.setFontSize(8.4);
+    doc.setTextColor(71, 85, 105);
+    doc.text("174/4 Muradpur, Bandar, Narayanganj", leftMargin, 18.4);
+
+    doc.setFont("arial", "bold");
+    doc.setFontSize(9.6);
+    doc.setTextColor(30, 58, 138);
+    doc.text("Late & Absent Pattern Summary Report", leftMargin, 22.8);
+
+    if (logoInfo && logoInfo.dataUrl) {
+      const boxMaxH = 15;
+      const boxMaxW = 34;
+      const ratio = logoInfo.width / logoInfo.height;
+      let drawH = boxMaxH;
+      let drawW = drawH * ratio;
+      if (drawW > boxMaxW) {
+        drawW = boxMaxW;
+        drawH = drawW / ratio;
+      }
+      const logoX = pageWidth - rightMargin - drawW;
+      doc.addImage(logoInfo.dataUrl, "PNG", logoX, 10.5, drawW, drawH);
+    }
+
+    doc.setFont("arial", "normal");
+    doc.setFontSize(8.5);
+    doc.setTextColor(15, 23, 42);
+    doc.text(`Period: ${formatDateDDMMYYYY(fromDate)} to ${formatDateDDMMYYYY(toDate)}   |   Saved Days Analyzed: ${dayKeys.length}   |   Employees Affected: ${rows.length}`, leftMargin, 28.0);
+
+    const headRow = ["SL", "ID", "Name", "Designation", "Department", "Late Count", "Absent Count", "Late Dates", "Absent Dates", "Remarks"];
+    const bodyRows = rows.length
+      ? rows.map((r, i) => [
+          String(i + 1),
+          r.id,
+          r.name,
+          r.designation,
+          r.department,
+          String(r.lateCount),
+          String(r.absentCount),
+          r.lateDates.join(", "),
+          r.absentDates.join(", "),
+          r.remarksList.join(" | ")
+        ])
+      : [["—", "—", "No Late or Absent records in selected period", "", "", "0", "0", "", "", ""]];
+
+    doc.autoTable({
+      startY: 31.2,
+      head: [headRow],
+      body: bodyRows,
+      styles: {
+        font: "helvetica",
+        fontSize: 7.5,
+        cellPadding: 1.3,
+        fillColor: [255, 255, 255],
+        textColor: [15, 23, 42],
+        lineColor: [203, 213, 225],
+        lineWidth: 0.15,
+        overflow: "ellipsize"
+      },
+      headStyles: {
+        font: "helvetica",
+        fillColor: [241, 245, 249],
+        textColor: [15, 23, 42],
+        fontStyle: "bold"
+      },
+      margin: { left: leftMargin, right: rightMargin, top: 20, bottom: 34 }
+    });
+
+    const summaryLine = `Pattern Summary:   Total Late Instances: ${totalLateEvents}   |   Total Absent Instances: ${totalAbsentEvents}   |   Employees Affected: ${rows.length}`;
+    let afterTableY = (doc.lastAutoTable && doc.lastAutoTable.finalY) ? doc.lastAutoTable.finalY + 5.2 : 42;
+    if (afterTableY > pageHeight - 34) {
+      doc.addPage("a4", "landscape");
+      afterTableY = 20;
+    }
+
+    drawInlineSummaryLineInPDF(doc, summaryLine, pageWidth, leftMargin, rightMargin, afterTableY);
+
+    const totalPages = doc.internal.getNumberOfPages();
+    const nameText = "Md. Ibrahim Hossain";
+    for (let p = 1; p <= totalPages; p++) {
+      doc.setPage(p);
+      const footerBottomAnchor = pageHeight - 13.5;
+
+      if (p === totalPages) {
+        doc.setFont("arial", "normal");
+        doc.setFontSize(8.0);
+        doc.setTextColor(71, 85, 105);
+        doc.text("Reported by", leftMargin, footerBottomAnchor - 13.5);
+
+        doc.setFont("arial", "bold");
+        doc.setFontSize(8.6);
+        doc.setTextColor(15, 23, 42);
+        doc.text(nameText, leftMargin, footerBottomAnchor - 9.4);
+
+        const nameWidth = doc.getTextWidth(nameText);
+        doc.setDrawColor(71, 85, 105);
+        doc.setLineWidth(0.4);
+        doc.line(leftMargin, footerBottomAnchor - 7.6, leftMargin + nameWidth + 5, footerBottomAnchor - 7.6);
+
+        doc.setFont("arial", "normal");
+        doc.setFontSize(8.0);
+        doc.setTextColor(30, 58, 138);
+        doc.text("Responsible Laboratory Chemist", leftMargin, footerBottomAnchor - 3.8);
+
+        doc.setFont("arial", "italic");
+        doc.setFontSize(7.2);
+        doc.setTextColor(71, 85, 105);
+        doc.text("This document has been produced electronically and is valid without a signature.", leftMargin, footerBottomAnchor + 0.4);
+      }
+
+      doc.setFont("arial", "normal");
+      doc.setFontSize(7.0);
+      doc.setTextColor(30, 41, 59);
+      doc.text(`Printed: ${printedAtText}`, leftMargin, pageHeight - 7.2);
+      doc.text(`Page ${p} of ${totalPages}`, pageWidth - rightMargin, pageHeight - 7.2, { align: "right" });
+    }
+
+    doc.save(`Late_Absent_Pattern_${fromDate}_to_${toDate}.pdf`);
   }
 
   function getFilteredSavedDates(fromDate, toDate) {
@@ -2947,6 +3354,7 @@
     localStorage.setItem(storageKey, JSON.stringify(allSaved));
     populateMonthDropdown(Object.keys(allSaved));
     syncIndividualDateRangeDefaults();
+    syncPatternDateRangeDefaults();
     document.getElementById("saveMsg").textContent = `Daily attendance data saved for ${dateStr}.`;
     return dateStr;
   }
@@ -3279,8 +3687,10 @@
     localStorage.removeItem("attendance_records_v1");
     populateMonthDropdown([]);
     syncIndividualDateRangeDefaults();
+    syncPatternDateRangeDefaults();
     document.getElementById("monthlyWrap").innerHTML = `<p class="note">Saved browser data cleared.</p>`;
     document.getElementById("individualReportWrap").innerHTML = `<p class="note">Saved browser data cleared.</p>`;
+    document.getElementById("patternReportWrap").innerHTML = `<p class="note">Saved browser data cleared.</p>`;
   }
 
   window.onload = () => {
@@ -3301,6 +3711,7 @@
     const allSaved = JSON.parse(localStorage.getItem("attendance_records_v1") || "{}");
     populateMonthDropdown(Object.keys(allSaved));
     syncIndividualDateRangeDefaults();
+    syncPatternDateRangeDefaults();
   };
 </script>
 </body>
