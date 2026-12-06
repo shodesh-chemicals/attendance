@@ -602,17 +602,22 @@
 
         <div class="no-print">
           <h2>Individual Attendance Report</h2>
-          <p class="subtitle">Select a month and employee from saved daily attendance records to view monthly Present, Late, Absent, and Casual Leave counts along with day-by-day details.</p>
+          <p class="subtitle">Select a custom <strong>From</strong> and <strong>To</strong> date range and an employee from saved attendance records to view Present, Late, Absent, and Casual Leave counts, plus export to Excel or PDF.</p>
 
           <div class="controls-row" style="border-top:none; padding-top:6px; margin-top:8px;">
-            <label class="field-label" for="indMonthSelect" style="margin:0;">Month:</label>
-            <select id="indMonthSelect" onchange="populateIndividualEmployeeDropdown(); renderIndividualAttendance();"></select>
+            <label class="field-label" for="indFromDate" style="margin:0;">From:</label>
+            <input type="date" id="indFromDate" onchange="populateIndividualEmployeeDropdown(); renderIndividualAttendance();" />
+
+            <label class="field-label" for="indToDate" style="margin:0;">To:</label>
+            <input type="date" id="indToDate" onchange="populateIndividualEmployeeDropdown(); renderIndividualAttendance();" />
 
             <label class="field-label" for="indEmployeeSelect" style="margin:0;">Employee:</label>
             <select id="indEmployeeSelect" onchange="renderIndividualAttendance()"></select>
 
-            <button type="button" onclick="renderIndividualAttendance()">View Individual Report</button>
-            <button type="button" class="secondary" onclick="window.print()">Print Report</button>
+            <button type="button" onclick="renderIndividualAttendance()">View Report</button>
+            <button type="button" class="secondary" onclick="downloadIndividualExcel()">Download Excel (.xlsx)</button>
+            <button type="button" class="pdf-btn" onclick="downloadIndividualPDF()">Download PDF</button>
+            <button type="button" class="success" onclick="window.print()">Print Report</button>
           </div>
         </div>
 
@@ -867,6 +872,7 @@
   let staffContacts = [];
   let currentStaff = [];
   let currentLabour = [];
+  let currentIndividualData = null;
 
   function getTodayISO() {
     const now = new Date();
@@ -878,6 +884,10 @@
 
   function getCurrentMonthISO() {
     return getTodayISO().slice(0, 7);
+  }
+
+  function getFirstDayOfCurrentMonthISO() {
+    return `${getCurrentMonthISO()}-01`;
   }
 
   function autoDetectReportDateFromFile(input) {
@@ -997,7 +1007,7 @@
     document.getElementById("tabContactsBtn").classList.toggle("active", viewName === "contacts");
 
     if (viewName === "attendance") {
-      syncIndividualDropdowns();
+      syncIndividualDateRangeDefaults();
       if (activeAttendanceSubTab === "individual") {
         renderIndividualAttendance();
       }
@@ -1018,7 +1028,7 @@
     document.getElementById("individualSubView").style.display = isIndividual ? "block" : "none";
 
     if (isIndividual) {
-      syncIndividualDropdowns();
+      syncIndividualDateRangeDefaults();
       renderIndividualAttendance();
     }
   }
@@ -1035,28 +1045,37 @@
     document.getElementById("addContactPanel").style.display = isAdd ? "block" : "none";
   }
 
-  function syncIndividualDropdowns() {
+  function syncIndividualDateRangeDefaults() {
     const allSaved = JSON.parse(localStorage.getItem("attendance_records_v1") || "{}");
     const dates = Object.keys(allSaved).sort();
-    const months = [...new Set(dates.map(d => d.slice(0, 7)))].sort().reverse();
-    const monthSel = document.getElementById("indMonthSelect");
-    const prevMonth = monthSel.value;
-    const currentMonth = getCurrentMonthISO();
+    const fromInput = document.getElementById("indFromDate");
+    const toInput = document.getElementById("indToDate");
 
-    if (!months.length) {
-      monthSel.innerHTML = `<option value="${currentMonth}">${currentMonth}</option>`;
-    } else {
-      monthSel.innerHTML = months.map(m => `<option value="${m}">${m}</option>`).join("");
-      if (months.includes(prevMonth)) monthSel.value = prevMonth;
+    if (!fromInput.value) {
+      fromInput.value = dates.length ? dates[0] : getFirstDayOfCurrentMonthISO();
+    }
+    if (!toInput.value) {
+      toInput.value = dates.length ? dates[dates.length - 1] : getTodayISO();
     }
 
     populateIndividualEmployeeDropdown();
   }
 
-  function populateIndividualEmployeeDropdown() {
-    const month = document.getElementById("indMonthSelect").value;
+  function getFilteredSavedDates(fromDate, toDate) {
     const allSaved = JSON.parse(localStorage.getItem("attendance_records_v1") || "{}");
-    const dayKeys = Object.keys(allSaved).filter(d => d.startsWith(month)).sort();
+    const allDates = Object.keys(allSaved).sort();
+    return allDates.filter(d => {
+      if (fromDate && d < fromDate) return false;
+      if (toDate && d > toDate) return false;
+      return true;
+    });
+  }
+
+  function populateIndividualEmployeeDropdown() {
+    const fromDate = document.getElementById("indFromDate").value;
+    const toDate = document.getElementById("indToDate").value;
+    const allSaved = JSON.parse(localStorage.getItem("attendance_records_v1") || "{}");
+    const dayKeys = getFilteredSavedDates(fromDate, toDate);
 
     const empMap = {};
     for (const d of dayKeys) {
@@ -1078,7 +1097,7 @@
     const list = Object.values(empMap);
 
     if (!list.length) {
-      empSel.innerHTML = `<option value="">No saved employees in ${month}</option>`;
+      empSel.innerHTML = `<option value="">No saved employees in selected date range</option>`;
       return;
     }
 
@@ -1091,16 +1110,21 @@
     }
   }
 
-  function renderIndividualAttendance() {
-    const month = document.getElementById("indMonthSelect").value;
+  function buildIndividualReportData() {
+    const fromDate = document.getElementById("indFromDate").value;
+    const toDate = document.getElementById("indToDate").value;
     const empId = document.getElementById("indEmployeeSelect").value;
     const allSaved = JSON.parse(localStorage.getItem("attendance_records_v1") || "{}");
-    const dayKeys = Object.keys(allSaved).filter(d => d.startsWith(month)).sort();
 
+    if (fromDate && toDate && fromDate > toDate) {
+      return { error: "The <strong>From</strong> date cannot be later than the <strong>To</strong> date." };
+    }
+
+    const dayKeys = getFilteredSavedDates(fromDate, toDate);
     if (!dayKeys.length || !empId) {
-      document.getElementById("individualReportWrap").innerHTML =
-        `<p class="note">No saved daily attendance records found for <strong>${month}</strong>. Save daily attendance first in <strong>Daily & Monthly Attendance</strong>.</p>`;
-      return;
+      return {
+        error: `No saved daily attendance records found between <strong>${escapeAttr(fromDate || "start")}</strong> and <strong>${escapeAttr(toDate || "end")}</strong>. Save daily attendance first in <strong>Daily & Monthly Attendance</strong>.`
+      };
     }
 
     let empInfo = { id: empId, name: "", designation: "", department: "" };
@@ -1136,14 +1160,39 @@
       }
     }
 
+    return {
+      fromDate,
+      toDate,
+      empInfo,
+      presentDays,
+      lateDays,
+      absentDays,
+      casualDays,
+      logs
+    };
+  }
+
+  function renderIndividualAttendance() {
+    const data = buildIndividualReportData();
+    currentIndividualData = data.error ? null : data;
+
+    if (data.error) {
+      document.getElementById("individualReportWrap").innerHTML = `<p class="note">${data.error}</p>`;
+      return;
+    }
+
+    const { fromDate, toDate, empInfo, presentDays, lateDays, absentDays, casualDays, logs } = data;
+    const rangeLabel = `${formatDateDDMMYYYY(fromDate)} to ${formatDateDDMMYYYY(toDate)}`;
+
     document.getElementById("indPrintSubtitle").textContent =
-      `174/4 Muradpur, Bandar, Narayanganj — Individual Attendance (${empInfo.name || empId} | ${month})`;
+      `174/4 Muradpur, Bandar, Narayanganj — Individual Attendance (${empInfo.name || empInfo.id} | ${rangeLabel})`;
 
     let html = `
       <p class="note">
         <strong>Employee:</strong> ${escapeAttr(empInfo.name || "N/A")} (${escapeAttr(empInfo.id)}) |
         <strong>Designation:</strong> ${escapeAttr(empInfo.designation || "N/A")} |
-        <strong>Month:</strong> ${escapeAttr(month)} |
+        <strong>Department:</strong> ${escapeAttr(empInfo.department || "N/A")} |
+        <strong>Period:</strong> ${escapeAttr(rangeLabel)} |
         <strong>Recorded Days:</strong> ${logs.length}
       </p>
       <div class="stats">
@@ -1168,14 +1217,14 @@
     `;
 
     if (!logs.length) {
-      html += `<tr><td colspan="6" style="text-align:center; color:#64748b;">No records found for this employee in ${month}.</td></tr>`;
+      html += `<tr><td colspan="6" style="text-align:center; color:#64748b;">No records found for this employee in the selected date range.</td></tr>`;
     } else {
       logs.forEach((row, i) => {
         const rowClass = getStatusRowClass(row.status);
         html += `
           <tr class="${rowClass}">
             <td>${i + 1}</td>
-            <td>${escapeAttr(row.date)}</td>
+            <td>${escapeAttr(formatDateDDMMYYYY(row.date))}</td>
             <td>${escapeAttr(row.inTime)}</td>
             <td>${escapeAttr(row.lateTime)}</td>
             <td>${statusBadge(row.status)}</td>
@@ -1187,6 +1236,179 @@
 
     html += `</tbody></table></div>`;
     document.getElementById("individualReportWrap").innerHTML = html;
+  }
+
+  function downloadIndividualExcel() {
+    const data = buildIndividualReportData();
+    if (data.error || !data.logs.length) {
+      alert("No individual attendance records available for the selected date range.");
+      return;
+    }
+
+    const { fromDate, toDate, empInfo, presentDays, lateDays, absentDays, casualDays, logs } = data;
+    const rows = logs.map((r, i) => ({
+      SL: i + 1,
+      ID: empInfo.id,
+      Name: empInfo.name,
+      Designation: empInfo.designation,
+      Department: empInfo.department,
+      Date: formatDateDDMMYYYY(r.date),
+      "In Time": r.inTime,
+      "Late Time": r.lateTime,
+      Status: r.status,
+      Remarks: r.remarks || ""
+    }));
+
+    rows.push({});
+    rows.push({
+      SL: "Summary",
+      ID: `Present: ${presentDays}`,
+      Name: `Late: ${lateDays}`,
+      Designation: `Absent: ${absentDays}`,
+      Department: `Casual Leave: ${casualDays}`,
+      Date: `Total Days: ${logs.length}`
+    });
+
+    const safeId = String(empInfo.id || "Employee").replace(/[^a-zA-Z0-9_-]/g, "_");
+    downloadExcel(rows, `Individual_Attendance_${safeId}_${fromDate}_to_${toDate}.xlsx`);
+  }
+
+  async function downloadIndividualPDF() {
+    const data = buildIndividualReportData();
+    if (data.error || !data.logs.length) {
+      alert("No individual attendance records available for the selected date range.");
+      return;
+    }
+
+    const { fromDate, toDate, empInfo, presentDays, lateDays, absentDays, casualDays, logs } = data;
+    const logoInfo = await loadLogoDataUrl();
+    const printedAtText = formatPrintTimestamp(new Date());
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
+    const leftMargin = 14;
+    const rightMargin = 14;
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(13);
+    doc.setTextColor(15, 23, 42);
+    doc.text("Shodesh Chemical Industries", leftMargin, 14.3);
+
+    doc.setFont("arial", "normal");
+    doc.setFontSize(8.4);
+    doc.setTextColor(71, 85, 105);
+    doc.text("174/4 Muradpur, Bandar, Narayanganj", leftMargin, 18.4);
+
+    doc.setFont("arial", "bold");
+    doc.setFontSize(9.6);
+    doc.setTextColor(30, 58, 138);
+    doc.text("Individual Attendance Report", leftMargin, 22.8);
+
+    if (logoInfo && logoInfo.dataUrl) {
+      const boxMaxH = 15;
+      const boxMaxW = 34;
+      const ratio = logoInfo.width / logoInfo.height;
+      let drawH = boxMaxH;
+      let drawW = drawH * ratio;
+      if (drawW > boxMaxW) {
+        drawW = boxMaxW;
+        drawH = drawW / ratio;
+      }
+      const logoX = pageWidth - rightMargin - drawW;
+      doc.addImage(logoInfo.dataUrl, "PNG", logoX, 10.5, drawW, drawH);
+    }
+
+    doc.setFont("arial", "normal");
+    doc.setFontSize(8.5);
+    doc.setTextColor(15, 23, 42);
+    doc.text(`Employee: ${empInfo.name} (${empInfo.id})   |   Designation: ${empInfo.designation || "N/A"}   |   Department: ${empInfo.department || "N/A"}`, leftMargin, 28.0);
+    doc.text(`Period: ${formatDateDDMMYYYY(fromDate)} to ${formatDateDDMMYYYY(toDate)}   |   Total Recorded Days: ${logs.length}`, leftMargin, 32.2);
+
+    const headRow = ["SL", "Date", "In Time", "Late Time", "Status", "Remarks"];
+    const bodyRows = logs.map((r, i) => [
+      String(i + 1),
+      formatDateDDMMYYYY(r.date),
+      r.inTime,
+      r.lateTime,
+      r.status,
+      r.remarks || ""
+    ]);
+
+    doc.autoTable({
+      startY: 35.2,
+      head: [headRow],
+      body: bodyRows,
+      styles: {
+        font: "helvetica",
+        fontSize: 8.0,
+        cellPadding: 1.5,
+        fillColor: [255, 255, 255],
+        textColor: [15, 23, 42],
+        lineColor: [203, 213, 225],
+        lineWidth: 0.15
+      },
+      headStyles: {
+        font: "helvetica",
+        fillColor: [241, 245, 249],
+        textColor: [15, 23, 42],
+        fontStyle: "bold"
+      },
+      margin: { left: leftMargin, right: rightMargin, top: 20, bottom: 36 }
+    });
+
+    const summaryLine = `Summary:   Present: ${presentDays}   |   Late: ${lateDays}   |   Absent: ${absentDays}   |   Casual Leave: ${casualDays}`;
+    let afterTableY = (doc.lastAutoTable && doc.lastAutoTable.finalY) ? doc.lastAutoTable.finalY + 6 : 45;
+    if (afterTableY > pageHeight - 36) {
+      doc.addPage("a4", "portrait");
+      afterTableY = 20;
+    }
+
+    drawInlineSummaryLineInPDF(doc, summaryLine, pageWidth, leftMargin, rightMargin, afterTableY);
+
+    const totalPages = doc.internal.getNumberOfPages();
+    const nameText = "Md. Ibrahim Hossain";
+    for (let p = 1; p <= totalPages; p++) {
+      doc.setPage(p);
+      const footerBottomAnchor = pageHeight - 13.5;
+
+      if (p === totalPages) {
+        doc.setFont("arial", "normal");
+        doc.setFontSize(8.0);
+        doc.setTextColor(71, 85, 105);
+        doc.text("Reported by", leftMargin, footerBottomAnchor - 13.5);
+
+        doc.setFont("arial", "bold");
+        doc.setFontSize(8.6);
+        doc.setTextColor(15, 23, 42);
+        doc.text(nameText, leftMargin, footerBottomAnchor - 9.4);
+
+        const nameWidth = doc.getTextWidth(nameText);
+        doc.setDrawColor(71, 85, 105);
+        doc.setLineWidth(0.4);
+        doc.line(leftMargin, footerBottomAnchor - 7.6, leftMargin + nameWidth + 5, footerBottomAnchor - 7.6);
+
+        doc.setFont("arial", "normal");
+        doc.setFontSize(8.0);
+        doc.setTextColor(30, 58, 138);
+        doc.text("Responsible Laboratory Chemist", leftMargin, footerBottomAnchor - 3.8);
+
+        doc.setFont("arial", "italic");
+        doc.setFontSize(7.2);
+        doc.setTextColor(71, 85, 105);
+        doc.text("This document has been produced electronically and is valid without a signature.", leftMargin, footerBottomAnchor + 0.4);
+      }
+
+      doc.setFont("arial", "normal");
+      doc.setFontSize(7.0);
+      doc.setTextColor(30, 41, 59);
+      doc.text(`Printed: ${printedAtText}`, leftMargin, pageHeight - 7.2);
+      doc.text(`Page ${p} of ${totalPages}`, pageWidth - rightMargin, pageHeight - 7.2, { align: "right" });
+    }
+
+    const safeId = String(empInfo.id || "Employee").replace(/[^a-zA-Z0-9_-]/g, "_");
+    doc.save(`Individual_Attendance_${safeId}_${fromDate}_to_${toDate}.pdf`);
   }
 
   function loadEmployees() {
@@ -1736,7 +1958,7 @@
     };
     localStorage.setItem(storageKey, JSON.stringify(allSaved));
     populateMonthDropdown(Object.keys(allSaved));
-    syncIndividualDropdowns();
+    syncIndividualDateRangeDefaults();
     document.getElementById("saveMsg").textContent = `Daily attendance data saved for ${dateStr}.`;
     return dateStr;
   }
@@ -2068,7 +2290,7 @@
   function clearSavedData() {
     localStorage.removeItem("attendance_records_v1");
     populateMonthDropdown([]);
-    syncIndividualDropdowns();
+    syncIndividualDateRangeDefaults();
     document.getElementById("monthlyWrap").innerHTML = `<p class="note">Saved browser data cleared.</p>`;
     document.getElementById("individualReportWrap").innerHTML = `<p class="note">Saved browser data cleared.</p>`;
   }
@@ -2083,7 +2305,7 @@
     renderContactsTable();
     const allSaved = JSON.parse(localStorage.getItem("attendance_records_v1") || "{}");
     populateMonthDropdown(Object.keys(allSaved));
-    syncIndividualDropdowns();
+    syncIndividualDateRangeDefaults();
   };
 </script>
 </body>
