@@ -1876,7 +1876,7 @@
   function applyAuthState() {
     const authed = isAuthenticated();
     document.getElementById("authGate").style.display = authed ? "none" : "flex";
-    document.getElementById("mainAppContainer").style.display = authed ? "block" : "none";
+    document.getElementById("mainAppContainer").style.display = authed ? "grid" : "none";
   }
 
   function handleLogin(event) {
