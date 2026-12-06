@@ -28,6 +28,12 @@
       --danger-hover: #991b1b;
       --success: #047857;
       --success-hover: #065f46;
+      --absent-bg: #fee2e2;
+      --absent-text: #b91c1c;
+      --absent-border: #fca5a5;
+      --late-bg: #fef9c3;
+      --late-text: #a16207;
+      --late-border: #fde047;
     }
     * {
       box-sizing: border-box;
@@ -335,6 +341,14 @@
       font-size: 12px;
       border-bottom: 1.5px solid var(--border);
     }
+    tr.row-absent td {
+      background: var(--absent-bg);
+      color: var(--absent-text);
+    }
+    tr.row-late td {
+      background: var(--late-bg);
+      color: var(--late-text);
+    }
     .badge {
       display: inline-block;
       padding: 2px 7px;
@@ -345,6 +359,18 @@
       border: 1px solid var(--border);
       background: var(--surface-soft);
       color: var(--text);
+    }
+    .badge-absent {
+      background: var(--absent-bg);
+      color: var(--absent-text);
+      border-color: var(--absent-border);
+      font-weight: 700;
+    }
+    .badge-late {
+      background: var(--late-bg);
+      color: var(--late-text);
+      border-color: var(--late-border);
+      font-weight: 700;
     }
     .note {
       font-size: 12.5px;
@@ -419,6 +445,13 @@
       th, td {
         padding: 3.5px 5px !important;
         white-space: normal !important;
+        background: #ffffff !important;
+        color: #0f172a !important;
+      }
+      .badge, .badge-absent, .badge-late {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        border-color: #cbd5e1 !important;
       }
       input[type="text"].cell-edit, select.cell-edit {
         border: none !important;
@@ -1138,8 +1171,9 @@
       html += `<tr><td colspan="6" style="text-align:center; color:#64748b;">No records found for this employee in ${month}.</td></tr>`;
     } else {
       logs.forEach((row, i) => {
+        const rowClass = getStatusRowClass(row.status);
         html += `
-          <tr>
+          <tr class="${rowClass}">
             <td>${i + 1}</td>
             <td>${escapeAttr(row.date)}</td>
             <td>${escapeAttr(row.inTime)}</td>
@@ -1479,7 +1513,21 @@
     };
   }
 
+  function getStatusRowClass(st) {
+    const s = norm(st);
+    if (s === "absent") return "row-absent";
+    if (s === "late") return "row-late";
+    return "";
+  }
+
   function statusBadge(st) {
+    const s = norm(st);
+    if (s === "absent") {
+      return `<span class="badge badge-absent">${st}</span>`;
+    }
+    if (s === "late") {
+      return `<span class="badge badge-late">${st}</span>`;
+    }
     return `<span class="badge">${st}</span>`;
   }
 
@@ -1594,6 +1642,7 @@
 
     currentStaff.forEach((r, idx) => {
       const needsRemark = r.Status === "absent" || r.Status === "late";
+      const rowClass = getStatusRowClass(r.Status);
       const statusCell = r._manualStatus
         ? `<select onchange="updateManualStatus(${idx}, this.value)">
              <option value="present" ${r.Status === "present" ? "selected" : ""}>present</option>
@@ -1608,7 +1657,7 @@
         : `<span style="color:#94a3b8;">—</span>`;
 
       html += `
-        <tr>
+        <tr class="${rowClass}">
           <td>${idx + 1}</td>
           <td>${r.ID}</td>
           <td>${r.Name}</td>
@@ -1658,8 +1707,9 @@
     `;
 
     currentLabour.forEach((r, idx) => {
+      const rowClass = getStatusRowClass(r.Status);
       html += `
-        <tr>
+        <tr class="${rowClass}">
           <td>${idx + 1}</td>
           <td>${r.ID}</td>
           <td>${r.Name}</td>
@@ -1805,7 +1855,6 @@
     doc.setTextColor(71, 85, 105);
     doc.text("174/4 Muradpur, Bandar, Narayanganj", leftMargin, 18.4);
 
-    // Date of attendance (DD.MM.YYYY) আগের মতো রেখে তারিখটি শুধু ব্লাক আর বোল্ড করা হয়েছে
     const dateLabelPrefix = "Date of attendance (DD.MM.YYYY) ";
     const formattedDateText = formatDateDDMMYYYY(dateStr);
     doc.text(dateLabelPrefix, leftMargin, 22.3);
@@ -1904,7 +1953,6 @@
     doc.setTextColor(71, 85, 105);
     doc.text("This document has been produced electronically and is valid without a signature.", leftMargin, footerBottomAnchor + 0.4);
 
-    // Printed date, time ও Page number স্পষ্ট কালোর কাছাকাছি করা হয়েছে
     doc.setFont("arial", "normal");
     doc.setFontSize(7.0);
     doc.setTextColor(30, 41, 59);
@@ -1921,7 +1969,7 @@
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
 
-    const staffHead = ["SL", "ID", "Name", "Designation", "Dept", "In Time", "Late Time", "Status", "Remarks"];
+    const staffHead = ["SL", "ID", "Name", "Designation", "Department", "In Time", "Late Time", "Status", "Remarks"];
     const staffBody = currentStaff.map((r, i) => [
       String(i + 1),
       r.ID,
