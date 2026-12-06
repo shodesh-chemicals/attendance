@@ -39,12 +39,13 @@
       box-sizing: border-box;
     }
     body {
-      font-family: Arial, Helvetica, sans-serif;
-      background: var(--bg);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+      background: linear-gradient(180deg, #e2e8f0 0%, #f1f5f9 180px, #f8fafc 100%);
       margin: 0;
-      padding: 24px 16px 48px;
+      padding: 24px 18px 52px;
       color: var(--text);
-      line-height: 1.5;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
     }
     .auth-overlay {
       position: fixed;
@@ -94,17 +95,32 @@
       margin: 0 auto;
     }
     .top-banner {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-top: 3px solid var(--primary);
-      border-radius: 10px;
-      padding: 18px 22px;
-      margin-bottom: 16px;
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+      border: 1px solid #1e3a8a;
+      border-radius: 14px;
+      padding: 20px 24px;
+      margin-bottom: 18px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 16px;
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.14), 0 4px 10px -6px rgba(15, 23, 42, 0.08);
+    }
+    .top-banner h1 {
+      color: #ffffff;
+      font-size: 20px;
+      letter-spacing: -0.015em;
+    }
+    .top-banner .subtitle {
+      color: #cbd5e1;
+    }
+    .top-banner .brand-logo-preview {
+      background: #ffffff;
+      border-color: rgba(255, 255, 255, 0.25);
+      width: 58px;
+      height: 58px;
+      padding: 5px;
     }
     .brand-block {
       display: flex;
@@ -123,34 +139,71 @@
       background: var(--surface);
       padding: 4px;
     }
-    .nav-tabs, .sub-tabs {
+    .nav-tabs {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: 8px;
       margin-bottom: 18px;
+      background: #e2e8f0;
+      padding: 6px;
+      border-radius: 12px;
+      border: 1px solid #cbd5e1;
     }
-    .nav-btn, .sub-btn {
-      background: var(--surface);
-      color: var(--primary);
-      border: 1px solid var(--border);
-      padding: 9px 16px;
+    .sub-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .nav-btn {
+      background: transparent;
+      color: #334155;
+      border: 1px solid transparent;
+      padding: 9px 18px;
       border-radius: 8px;
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
-      transition: all 0.15s;
+      transition: all 0.15s ease;
     }
-    .nav-btn.active, .sub-btn.active {
+    .nav-btn:hover:not(.active) {
+      background: rgba(255, 255, 255, 0.75);
+      color: var(--primary);
+    }
+    .nav-btn.active {
+      background: var(--surface);
+      border-color: #cbd5e1;
+      color: var(--primary);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
+    .sub-btn {
+      background: var(--surface-soft);
+      color: #334155;
+      border: 1px solid var(--border);
+      padding: 8px 15px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .sub-btn:hover:not(.active) {
+      border-color: #94a3b8;
+      color: var(--primary);
+    }
+    .sub-btn.active {
       background: var(--primary);
       border-color: var(--primary);
       color: #ffffff;
+      box-shadow: 0 2px 6px rgba(30, 58, 138, 0.2);
     }
     .card {
       background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 20px 24px;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 22px 26px;
       margin-bottom: 18px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 6px 16px -4px rgba(15, 23, 42, 0.04);
     }
     h1 {
       margin: 0;
