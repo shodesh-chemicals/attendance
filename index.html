@@ -501,7 +501,7 @@
       background: #1b2536;
     }
 
-    /* Text-only highlight for LATE, ABSENT, and CONSIDERED */
+    /* Text-only highlight for LATE, ABSENT, and CONSIDERED/APPROVED */
     .status-text {
       font-weight: 700;
       text-transform: uppercase;
@@ -1049,7 +1049,7 @@
 
           <div class="no-print">
             <h2>Late &amp; Absent Pattern</h2>
-            <p class="subtitle">When Head Office HR confirms that Chairman Sir approved a late consideration request, mark <strong>Considered</strong> on that late row—changes save directly to the daily record.</p>
+            <p class="subtitle">When Head Office HR confirms that Chairman Sir approved a late or absent consideration request (e.g., night duty or valid reason), mark it on that row—changes save directly to the daily record.</p>
 
             <div class="controls-row" style="border-top:none; padding-top:6px; margin-top:8px;">
               <label class="field-label" for="patFromDate" style="margin:0;">From:</label>
@@ -1472,7 +1472,11 @@
 
   function sanitizeRowAttendanceConsistency(row) {
     if (!row || typeof row !== "object") return row;
-    const cleaned = { ...row, Late_Considered: Boolean(row.Late_Considered) };
+    const cleaned = {
+      ...row,
+      Late_Considered: Boolean(row.Late_Considered),
+      Absent_Approved: Boolean(row.Absent_Approved)
+    };
     const st = norm(cleaned.Status || "");
     const punchedIn = hasPunchInTime(cleaned.In_Time);
     const lateFlag = hasLateDuration(cleaned.Late_Time);
@@ -1488,6 +1492,9 @@
     }
     if (norm(cleaned.Status) !== "late") {
       cleaned.Late_Considered = false;
+    }
+    if (norm(cleaned.Status) !== "absent") {
+      cleaned.Absent_Approved = false;
     }
     return cleaned;
   }
@@ -1538,12 +1545,14 @@
     }
   }
 
-  function toggleLateConsideredInSaved(isoDate, groupType, empId, empName, inTimeVal, consideredBool) {
+  function toggleStatusApprovalInSaved(isoDate, groupType, statusKind, empId, empName, inTimeVal, approvedBool) {
     const storageKey = "attendance_records_v1";
     const allSaved = JSON.parse(localStorage.getItem(storageKey) || "{}");
     const dayRec = allSaved[isoDate];
     if (!dayRec) return;
 
+    const targetKind = norm(statusKind); // "late" or "absent"
+    const propName = targetKind === "absent" ? "Absent_Approved" : "Late_Considered";
     const targetKey = normalizeEmpKey(empId, empName);
     const targetName = String(empName || "").trim().toLowerCase();
     const targetIn = String(inTimeVal || "").trim();
@@ -1553,13 +1562,13 @@
       let updated = false;
       for (let i = 0; i < arr.length; i++) {
         const r = arr[i];
-        if (norm(r.Status) !== "late") continue;
+        if (norm(r.Status) !== targetKind) continue;
         const rKey = normalizeEmpKey(r.ID, r.Name);
         const rName = String(r.Name || "").trim().toLowerCase();
         const samePerson = (targetKey && rKey && targetKey === rKey) || (targetName && rName && targetName === rName);
-        const samePunch = !targetIn || String(r.In_Time || "").trim() === targetIn;
+        const samePunch = targetKind === "absent" ? true : (!targetIn || String(r.In_Time || "").trim() === targetIn);
         if (samePerson && samePunch) {
-          arr[i] = { ...r, Late_Considered: Boolean(consideredBool) };
+          arr[i] = { ...r, [propName]: Boolean(approvedBool) };
           updated = true;
           break;
         }
@@ -1578,18 +1587,17 @@
       localStorage.setItem(storageKey, JSON.stringify(allSaved));
     }
 
-    // Also update in-memory currentStaff / currentLabour if matching report date
     const activeReportDate = document.getElementById("reportDate")?.value || "";
     if (activeReportDate === isoDate) {
       currentStaff = currentStaff.map(r => {
-        if (norm(r.Status) === "late" && ((targetKey && normalizeEmpKey(r.ID, r.Name) === targetKey) || String(r.Name || "").trim().toLowerCase() === targetName)) {
-          return { ...r, Late_Considered: Boolean(consideredBool) };
+        if (norm(r.Status) === targetKind && ((targetKey && normalizeEmpKey(r.ID, r.Name) === targetKey) || String(r.Name || "").trim().toLowerCase() === targetName)) {
+          return { ...r, [propName]: Boolean(approvedBool) };
         }
         return r;
       });
       currentLabour = currentLabour.map(r => {
-        if (norm(r.Status) === "late" && ((targetKey && normalizeEmpKey(r.ID, r.Name) === targetKey) || String(r.Name || "").trim().toLowerCase() === targetName)) {
-          return { ...r, Late_Considered: Boolean(consideredBool) };
+        if (norm(r.Status) === targetKind && ((targetKey && normalizeEmpKey(r.ID, r.Name) === targetKey) || String(r.Name || "").trim().toLowerCase() === targetName)) {
+          return { ...r, [propName]: Boolean(approvedBool) };
         }
         return r;
       });
@@ -1600,9 +1608,15 @@
     renderLateAbsentPattern();
     const statusMsg = document.getElementById("patActionMsg");
     if (statusMsg) {
-      statusMsg.textContent = consideredBool
-        ? `Marked late on ${formatDateDDMMYYYY(isoDate)} for ${empName} as Considered (HR / Chairman approved).`
-        : `Marked late on ${formatDateDDMMYYYY(isoDate)} for ${empName} as Not Considered (Active Late).`;
+      if (targetKind === "absent") {
+        statusMsg.textContent = approvedBool
+          ? `Marked absent on ${formatDateDDMMYYYY(isoDate)} for ${empName} as Approved (HR / Chairman approved).`
+          : `Marked absent on ${formatDateDDMMYYYY(isoDate)} for ${empName} as Not Approved (Unapproved Absent).`;
+      } else {
+        statusMsg.textContent = approvedBool
+          ? `Marked late on ${formatDateDDMMYYYY(isoDate)} for ${empName} as Considered (HR / Chairman approved).`
+          : `Marked late on ${formatDateDDMMYYYY(isoDate)} for ${empName} as Not Considered (Active Late).`;
+      }
     }
   }
 
@@ -1810,6 +1824,7 @@
       Status: norm(labelStatus),
       Late_Time: "00:00:00",
       Late_Considered: false,
+      Absent_Approved: false,
       Remarks: `${reasonText}${refPart}`,
       _autoLeaveSynced: true
     };
@@ -2428,6 +2443,8 @@
     let consideredLateCount = 0;
     let activeLateCount = 0;
     let absentCount = 0;
+    let approvedAbsentCount = 0;
+    let unapprovedAbsentCount = 0;
 
     for (const d of dayKeys) {
       const rec = allSaved[d];
@@ -2443,12 +2460,17 @@
           if (st !== "late" && st !== "absent") continue;
 
           const isConsidered = (st === "late") && Boolean(r.Late_Considered);
+          const isAbsentApproved = (st === "absent") && Boolean(r.Absent_Approved);
+          const isApproved = st === "late" ? isConsidered : isAbsentApproved;
+
           if (st === "late") {
             lateCount++;
             if (isConsidered) consideredLateCount++;
             else activeLateCount++;
           } else if (st === "absent") {
             absentCount++;
+            if (isAbsentApproved) approvedAbsentCount++;
+            else unapprovedAbsentCount++;
           }
 
           const pKey = normalizeEmpKey(r.ID, r.Name);
@@ -2466,6 +2488,8 @@
             lateTime: r.Late_Time || "00:00:00",
             status: st,
             considered: isConsidered,
+            absentApproved: isAbsentApproved,
+            approved: isApproved,
             remarks: String(r.Remarks || "").trim()
           });
         }
@@ -2487,6 +2511,8 @@
           consideredLateCount: 0,
           activeLateCount: 0,
           absentCount: 0,
+          approvedAbsentCount: 0,
+          unapprovedAbsentCount: 0,
           items: []
         });
       }
@@ -2497,6 +2523,8 @@
         else grp.activeLateCount++;
       } else if (ev.status === "absent") {
         grp.absentCount++;
+        if (ev.absentApproved) grp.approvedAbsentCount++;
+        else grp.unapprovedAbsentCount++;
       }
       grp.items.push(ev);
     }
@@ -2525,9 +2553,21 @@
       consideredLateCount,
       activeLateCount,
       absentCount,
+      approvedAbsentCount,
+      unapprovedAbsentCount,
       isSinglePersonMode,
       singlePersonLabel
     };
+  }
+
+  function getApprovalLabel(ev) {
+    if (ev.status === "late") {
+      return ev.considered ? "Considered" : "Not Considered";
+    }
+    if (ev.status === "absent") {
+      return ev.absentApproved ? "Approved" : "Not Approved";
+    }
+    return "—";
   }
 
   function renderLateAbsentPattern() {
@@ -2550,15 +2590,24 @@
       return;
     }
 
-    const { events, personGroups, lateCount, consideredLateCount, activeLateCount, absentCount, isSinglePersonMode, singlePersonLabel } = data;
+    const {
+      events,
+      personGroups,
+      lateCount,
+      consideredLateCount,
+      activeLateCount,
+      absentCount,
+      approvedAbsentCount,
+      unapprovedAbsentCount,
+      isSinglePersonMode,
+      singlePersonLabel
+    } = data;
 
     let html = `
       <div class="stats">
         <div class="stat-pill">Persons: ${personGroups.length}</div>
-        <div class="stat-pill">Total Late: ${lateCount}</div>
-        <div class="stat-pill">Considered Late: ${consideredLateCount}</div>
-        <div class="stat-pill">Active Late: ${activeLateCount}</div>
-        <div class="stat-pill">Total Absent: ${absentCount}</div>
+        <div class="stat-pill">Total Late: ${lateCount} (Considered: ${consideredLateCount} | Not Considered: ${activeLateCount})</div>
+        <div class="stat-pill">Total Absent: ${absentCount} (Approved: ${approvedAbsentCount} | Not Approved: ${unapprovedAbsentCount})</div>
         ${isSinglePersonMode && singlePersonLabel ? `<div class="stat-pill">Person: ${escapeAttr(singlePersonLabel)}</div>` : ""}
       </div>
       <div class="table-responsive">
@@ -2574,7 +2623,7 @@
               <th>In Time</th>
               <th>Late Time</th>
               <th>Status</th>
-              <th>Consideration</th>
+              <th>Approval Status</th>
               <th>Remarks</th>
             </tr>
           </thead>
@@ -2585,18 +2634,15 @@
       html += `<tr><td colspan="11" style="text-align:center; color:#94a3b8;">No Late or Absent records found in the selected period.</td></tr>`;
     } else {
       events.forEach((r, idx) => {
-        let considerationCell = `<span class="considered-no">—</span>`;
-        if (r.status === "late") {
-          const checkedAttr = r.considered ? "checked" : "";
-          const labelClass = r.considered ? "considered-yes" : "considered-no";
-          const labelText = r.considered ? "Considered" : "Not Considered";
-          considerationCell = `
-            <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer; margin:0;">
-              <input type="checkbox" class="no-print" ${checkedAttr} onchange="toggleLateConsideredInSaved('${escapeAttr(r.isoDate)}', '${escapeAttr(r.groupType)}', '${escapeAttr(r.id)}', '${escapeAttr(r.name)}', '${escapeAttr(r.inTime)}', this.checked)" />
-              <span class="${labelClass}">${labelText}</span>
-            </label>
-          `;
-        }
+        const checkedAttr = r.approved ? "checked" : "";
+        const labelClass = r.approved ? "considered-yes" : "considered-no";
+        const labelText = getApprovalLabel(r);
+        const approvalCell = `
+          <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer; margin:0;">
+            <input type="checkbox" class="no-print" ${checkedAttr} onchange="toggleStatusApprovalInSaved('${escapeAttr(r.isoDate)}', '${escapeAttr(r.groupType)}', '${escapeAttr(r.status)}', '${escapeAttr(r.id)}', '${escapeAttr(r.name)}', '${escapeAttr(r.inTime)}', this.checked)" />
+            <span class="${labelClass}">${escapeAttr(labelText)}</span>
+          </label>
+        `;
 
         html += `
           <tr>
@@ -2609,7 +2655,7 @@
             <td>${escapeAttr(r.inTime)}</td>
             <td>${escapeAttr(r.lateTime)}</td>
             <td>${statusBadge(r.status)}</td>
-            <td>${considerationCell}</td>
+            <td>${approvalCell}</td>
             <td>${escapeAttr(r.remarks || "—")}</td>
           </tr>
         `;
@@ -2627,7 +2673,21 @@
       return;
     }
 
-    const { fromDate, toDate, events, personGroups, lateCount, consideredLateCount, activeLateCount, absentCount, isSinglePersonMode, singlePersonLabel } = data;
+    const {
+      fromDate,
+      toDate,
+      events,
+      personGroups,
+      lateCount,
+      consideredLateCount,
+      activeLateCount,
+      absentCount,
+      approvedAbsentCount,
+      unapprovedAbsentCount,
+      isSinglePersonMode,
+      singlePersonLabel
+    } = data;
+
     const rows = events.map((r, i) => ({
       SL: i + 1,
       Date: r.date,
@@ -2638,7 +2698,7 @@
       "In Time": r.inTime,
       "Late Time": r.lateTime,
       Status: r.status.toUpperCase(),
-      Consideration: r.status === "late" ? (r.considered ? "Considered" : "Not Considered") : "",
+      "Approval Status": getApprovalLabel(r),
       Remarks: r.remarks || ""
     }));
     rows.push({});
@@ -2646,8 +2706,8 @@
       SL: "Summary",
       Date: `${formatDateDDMMYYYY(fromDate)} - ${formatDateDDMMYYYY(toDate)}`,
       Name: isSinglePersonMode ? singlePersonLabel : `All (${personGroups.length} Persons)`,
-      "In Time": `Total Late: ${lateCount} (Considered: ${consideredLateCount}, Active: ${activeLateCount})`,
-      "Late Time": `Total Absent: ${absentCount}`
+      "In Time": `Late: ${lateCount} (Considered: ${consideredLateCount}, Not Considered: ${activeLateCount})`,
+      "Late Time": `Absent: ${absentCount} (Approved: ${approvedAbsentCount}, Not Approved: ${unapprovedAbsentCount})`
     });
 
     const suffix = isSinglePersonMode ? "_Single_Person" : "_Sheet_Order";
@@ -2661,7 +2721,21 @@
       return;
     }
 
-    const { fromDate, toDate, events, personGroups, lateCount, consideredLateCount, activeLateCount, absentCount, isSinglePersonMode, singlePersonLabel } = data;
+    const {
+      fromDate,
+      toDate,
+      events,
+      personGroups,
+      lateCount,
+      consideredLateCount,
+      activeLateCount,
+      absentCount,
+      approvedAbsentCount,
+      unapprovedAbsentCount,
+      isSinglePersonMode,
+      singlePersonLabel
+    } = data;
+
     const logoInfo = await loadLogoDataUrl();
     const printedAtText = formatPrintTimestamp(new Date());
     const { jsPDF } = window.jspdf;
@@ -2707,14 +2781,14 @@
           r.inTime,
           r.lateTime,
           r.status.toUpperCase(),
-          r.status === "late" ? (r.considered ? "Considered" : "Not Considered") : "—",
+          getApprovalLabel(r),
           r.remarks || ""
         ])
       : [["—", "—", "—", "No Late or Absent records in selected period", "", "", "", "", "", "", ""]];
 
     doc.autoTable({
       startY: 27.5,
-      head: [["SL", "Date", "ID", "Name", "Designation", "Department", "In Time", "Late Time", "Status", "Consideration", "Remarks"]],
+      head: [["SL", "Date", "ID", "Name", "Designation", "Department", "In Time", "Late Time", "Status", "Approval Status", "Remarks"]],
       body: bodyRows,
       styles: {
         font: "helvetica",
@@ -2747,7 +2821,7 @@
               hookData.cell.styles.textColor = [180, 83, 9];
               hookData.cell.styles.fontStyle = "bold";
             }
-          } else if (hookData.column.index === 9 && ev.status === "late" && ev.considered) {
+          } else if (hookData.column.index === 9 && ev.approved) {
             hookData.cell.styles.textColor = [4, 120, 87];
             hookData.cell.styles.fontStyle = "bold";
           }
@@ -2756,7 +2830,7 @@
       margin: { left: leftMargin, right: rightMargin, top: 18, bottom: 36 }
     });
 
-    const summaryLine = `Persons: ${personGroups.length}   |   Total Late: ${lateCount} (Considered: ${consideredLateCount}, Active: ${activeLateCount})   |   Total Absent: ${absentCount}`;
+    const summaryLine = `Persons: ${personGroups.length}   |   Late: ${lateCount} (Considered: ${consideredLateCount}, Not Considered: ${activeLateCount})   |   Absent: ${absentCount} (Approved: ${approvedAbsentCount}, Not Approved: ${unapprovedAbsentCount})`;
     let afterY = (doc.lastAutoTable && doc.lastAutoTable.finalY) ? doc.lastAutoTable.finalY + 5 : 38;
     if (afterY > pageHeight - 36) { doc.addPage("a4", "portrait"); afterY = 18; }
     drawInlineSummaryLineInPDF(doc, summaryLine, pageWidth, leftMargin, rightMargin, afterY);
@@ -2849,7 +2923,7 @@
     }
 
     let empInfo = { id: empId, name: "", designation: "", department: "" };
-    let presentDays = 0, lateDays = 0, consideredLateDays = 0, absentDays = 0, casualDays = 0;
+    let presentDays = 0, lateDays = 0, consideredLateDays = 0, absentDays = 0, approvedAbsentDays = 0, casualDays = 0;
     const logs = [];
 
     for (const d of dayKeys) {
@@ -2864,12 +2938,17 @@
 
         const st = norm(found.Status || "");
         const isConsidered = st === "late" && Boolean(found.Late_Considered);
+        const isAbsentApproved = st === "absent" && Boolean(found.Absent_Approved);
+        const isApproved = st === "late" ? isConsidered : (st === "absent" ? isAbsentApproved : false);
+
         if (st === "present") presentDays++;
         else if (st === "late") {
           lateDays++;
           if (isConsidered) consideredLateDays++;
-        } else if (st === "absent") absentDays++;
-        else if (st.includes("casual") || st.includes("leave")) casualDays++;
+        } else if (st === "absent") {
+          absentDays++;
+          if (isAbsentApproved) approvedAbsentDays++;
+        } else if (st.includes("casual") || st.includes("leave")) casualDays++;
 
         logs.push({
           date: d,
@@ -2877,12 +2956,14 @@
           lateTime: found.Late_Time || "00:00:00",
           status: found.Status || "",
           considered: isConsidered,
+          absentApproved: isAbsentApproved,
+          approved: isApproved,
           remarks: found.Remarks || ""
         });
       }
     }
 
-    return { fromDate, toDate, empInfo, presentDays, lateDays, consideredLateDays, absentDays, casualDays, logs };
+    return { fromDate, toDate, empInfo, presentDays, lateDays, consideredLateDays, absentDays, approvedAbsentDays, casualDays, logs };
   }
 
   function renderIndividualAttendance() {
@@ -2893,7 +2974,7 @@
       return;
     }
 
-    const { fromDate, toDate, empInfo, presentDays, lateDays, consideredLateDays, absentDays, casualDays, logs } = data;
+    const { fromDate, toDate, empInfo, presentDays, lateDays, consideredLateDays, absentDays, approvedAbsentDays, casualDays, logs } = data;
     const rangeLabel = `${formatDateDDMMYYYY(fromDate)} to ${formatDateDDMMYYYY(toDate)}`;
     document.getElementById("indPrintSubtitle").textContent =
       `174/4, Muradpur, Bandar, Narayanganj — Individual Attendance (${empInfo.name || empInfo.id} | ${rangeLabel})`;
@@ -2909,16 +2990,16 @@
       <div class="stats">
         <div class="stat-pill">Present: ${presentDays}</div>
         <div class="stat-pill">Late: ${lateDays} (Considered: ${consideredLateDays})</div>
-        <div class="stat-pill">Absent: ${absentDays}</div>
+        <div class="stat-pill">Absent: ${absentDays} (Approved: ${approvedAbsentDays})</div>
         <div class="stat-pill">Casual Leave: ${casualDays}</div>
       </div>
       <div class="ind-print-summary" style="display:none;">
-        Summary: Present: ${presentDays} &nbsp;|&nbsp; Late: ${lateDays} (Considered: ${consideredLateDays}) &nbsp;|&nbsp; Absent: ${absentDays} &nbsp;|&nbsp; Casual Leave: ${casualDays} &nbsp;|&nbsp; Total Days: ${logs.length}
+        Summary: Present: ${presentDays} &nbsp;|&nbsp; Late: ${lateDays} (Considered: ${consideredLateDays}) &nbsp;|&nbsp; Absent: ${absentDays} (Approved: ${approvedAbsentDays}) &nbsp;|&nbsp; Casual Leave: ${casualDays} &nbsp;|&nbsp; Total Days: ${logs.length}
       </div>
       <div class="table-responsive">
         <table>
           <thead>
-            <tr><th>SL</th><th>Date</th><th>In Time</th><th>Late Time</th><th>Status</th><th>Consideration</th><th>Remarks</th></tr>
+            <tr><th>SL</th><th>Date</th><th>In Time</th><th>Late Time</th><th>Status</th><th>Approval Status</th><th>Remarks</th></tr>
           </thead>
           <tbody>
     `;
@@ -2927,9 +3008,11 @@
       html += `<tr><td colspan="7" style="text-align:center; color:#64748b;">No records found for this employee in the selected date range.</td></tr>`;
     } else {
       logs.forEach((row, i) => {
-        const consText = norm(row.status) === "late"
-          ? `<span class="${row.considered ? "considered-yes" : "considered-no"}">${row.considered ? "Considered" : "Not Considered"}</span>`
-          : `<span class="considered-no">—</span>`;
+        const stNorm = norm(row.status);
+        const appLabel = stNorm === "late"
+          ? (row.considered ? "Considered" : "Not Considered")
+          : (stNorm === "absent" ? (row.absentApproved ? "Approved" : "Not Approved") : "—");
+        const appClass = row.approved ? "considered-yes" : "considered-no";
         html += `
           <tr>
             <td>${i + 1}</td>
@@ -2937,7 +3020,7 @@
             <td>${escapeAttr(row.inTime)}</td>
             <td>${escapeAttr(row.lateTime)}</td>
             <td>${statusBadge(row.status)}</td>
-            <td>${consText}</td>
+            <td><span class="${appClass}">${escapeAttr(appLabel)}</span></td>
             <td>${escapeAttr(row.remarks || "—")}</td>
           </tr>
         `;
@@ -2953,17 +3036,22 @@
       alert("No individual attendance records available for the selected date range.");
       return;
     }
-    const { fromDate, toDate, empInfo, presentDays, lateDays, consideredLateDays, absentDays, casualDays, logs } = data;
-    const rows = logs.map((r, i) => ({
-      SL: i + 1, ID: empInfo.id, Name: empInfo.name, Designation: empInfo.designation, Department: empInfo.department,
-      Date: formatDateDDMMYYYY(r.date), "In Time": r.inTime, "Late Time": r.lateTime, Status: r.status,
-      Consideration: norm(r.status) === "late" ? (r.considered ? "Considered" : "Not Considered") : "",
-      Remarks: r.remarks || ""
-    }));
+    const { fromDate, toDate, empInfo, presentDays, lateDays, consideredLateDays, absentDays, approvedAbsentDays, casualDays, logs } = data;
+    const rows = logs.map((r, i) => {
+      const stNorm = norm(r.status);
+      const appLabel = stNorm === "late"
+        ? (r.considered ? "Considered" : "Not Considered")
+        : (stNorm === "absent" ? (r.absentApproved ? "Approved" : "Not Approved") : "");
+      return {
+        SL: i + 1, ID: empInfo.id, Name: empInfo.name, Designation: empInfo.designation, Department: empInfo.department,
+        Date: formatDateDDMMYYYY(r.date), "In Time": r.inTime, "Late Time": r.lateTime, Status: r.status,
+        "Approval Status": appLabel, Remarks: r.remarks || ""
+      };
+    });
     rows.push({});
     rows.push({
       SL: "Summary", ID: `Present: ${presentDays}`, Name: `Late: ${lateDays} (Considered: ${consideredLateDays})`,
-      Designation: `Absent: ${absentDays}`, Department: `Casual Leave: ${casualDays}`, Date: `Total Days: ${logs.length}`
+      Designation: `Absent: ${absentDays} (Approved: ${approvedAbsentDays})`, Department: `Casual Leave: ${casualDays}`, Date: `Total Days: ${logs.length}`
     });
     const safeId = String(empInfo.id || "Employee").replace(/[^a-zA-Z0-9_-]/g, "_");
     downloadExcel(rows, `Individual_Attendance_${safeId}_${fromDate}_to_${toDate}.xlsx`);
@@ -2975,7 +3063,7 @@
       alert("No individual attendance records available for the selected date range.");
       return;
     }
-    const { fromDate, toDate, empInfo, presentDays, lateDays, consideredLateDays, absentDays, casualDays, logs } = data;
+    const { fromDate, toDate, empInfo, presentDays, lateDays, consideredLateDays, absentDays, approvedAbsentDays, casualDays, logs } = data;
     const logoInfo = await loadLogoDataUrl();
     const printedAtText = formatPrintTimestamp(new Date());
     const { jsPDF } = window.jspdf;
@@ -3017,16 +3105,14 @@
 
     doc.autoTable({
       startY: 35.2,
-      head: [["SL", "Date", "In Time", "Late Time", "Status", "Consideration", "Remarks"]],
-      body: logs.map((r, i) => [
-        String(i + 1),
-        formatDateDDMMYYYY(r.date),
-        r.inTime,
-        r.lateTime,
-        r.status,
-        norm(r.status) === "late" ? (r.considered ? "Considered" : "Not Considered") : "—",
-        r.remarks || ""
-      ]),
+      head: [["SL", "Date", "In Time", "Late Time", "Status", "Approval Status", "Remarks"]],
+      body: logs.map((r, i) => {
+        const stNorm = norm(r.status);
+        const appLabel = stNorm === "late"
+          ? (r.considered ? "Considered" : "Not Considered")
+          : (stNorm === "absent" ? (r.absentApproved ? "Approved" : "Not Approved") : "—");
+        return [String(i + 1), formatDateDDMMYYYY(r.date), r.inTime, r.lateTime, r.status, appLabel, r.remarks || ""];
+      }),
       styles: { font: "helvetica", fontSize: 7.8, cellPadding: 1.4, fillColor: [255, 255, 255], textColor: [15, 23, 42], lineWidth: 0 },
       headStyles: { font: "helvetica", fillColor: [219, 228, 240], textColor: [15, 23, 42], fontStyle: "bold" },
       alternateRowStyles: { fillColor: [244, 247, 251] },
@@ -3042,7 +3128,7 @@
               hookData.cell.styles.textColor = [180, 83, 9];
               hookData.cell.styles.fontStyle = "bold";
             }
-          } else if (hookData.column.index === 5 && st === "late" && rowItem.considered) {
+          } else if (hookData.column.index === 5 && rowItem.approved) {
             hookData.cell.styles.textColor = [4, 120, 87];
             hookData.cell.styles.fontStyle = "bold";
           }
@@ -3051,7 +3137,7 @@
       margin: { left: leftMargin, right: rightMargin, top: 20, bottom: 36 }
     });
 
-    const summaryLine = `Summary:   Present: ${presentDays}   |   Late: ${lateDays} (Considered: ${consideredLateDays})   |   Absent: ${absentDays}   |   Casual Leave: ${casualDays}`;
+    const summaryLine = `Summary:   Present: ${presentDays}   |   Late: ${lateDays} (Considered: ${consideredLateDays})   |   Absent: ${absentDays} (Approved: ${approvedAbsentDays})   |   Casual Leave: ${casualDays}`;
     let afterTableY = (doc.lastAutoTable && doc.lastAutoTable.finalY) ? doc.lastAutoTable.finalY + 6 : 45;
     if (afterTableY > pageHeight - 36) { doc.addPage("a4", "portrait"); afterTableY = 20; }
     drawInlineSummaryLineInPDF(doc, summaryLine, pageWidth, leftMargin, rightMargin, afterTableY);
@@ -3364,6 +3450,7 @@
       Total_Hour: String(row["Total Hour"] ?? row["Total_Hour"] ?? "00:00:00").trim(),
       Status: norm(row["Status"] ?? ""),
       Late_Considered: false,
+      Absent_Approved: false,
       Remarks: ""
     };
     return sanitizeRowAttendanceConsistency(raw);
@@ -3377,18 +3464,20 @@
   }
 
   function getStaffCounts(rows) {
-    let present = 0, absent = 0, casualLeave = 0, late = 0, consideredLate = 0;
+    let present = 0, absent = 0, approvedAbsent = 0, casualLeave = 0, late = 0, consideredLate = 0;
     for (const r of (rows || [])) {
       const s = norm(r.Status || "");
       if (s === "present") present++;
-      else if (s === "absent") absent++;
-      else if (s.includes("casual") || s.includes("leave")) casualLeave++;
+      else if (s === "absent") {
+        absent++;
+        if (r.Absent_Approved) approvedAbsent++;
+      } else if (s.includes("casual") || s.includes("leave")) casualLeave++;
       else if (s === "late") {
         late++;
         if (r.Late_Considered) consideredLate++;
       }
     }
-    return { present, absent, casualLeave, late, consideredLate };
+    return { present, absent, approvedAbsent, casualLeave, late, consideredLate };
   }
 
   function getLabourPresentCount(rows) {
@@ -3424,7 +3513,7 @@
           currentStaff.push({ ...foundInDhaka, Remarks: "" });
         } else {
           const def = CROSS_UNIT_DEFAULTS[cid] || { ID: cid.toUpperCase(), Name: "Cross-Unit Staff", Designation: "Staff", Department: "", Shift_Name: "", Company: "", Location: "Narayanganj" };
-          currentStaff.push({ ...def, In_Time: "00:00:00", Out_Time: "00:00:00", Late_Time: "00:00:00", Total_Hour: "00:00:00", Status: "absent", Late_Considered: false, Remarks: "", _manualStatus: true });
+          currentStaff.push({ ...def, In_Time: "00:00:00", Out_Time: "00:00:00", Late_Time: "00:00:00", Total_Hour: "00:00:00", Status: "absent", Late_Considered: false, Absent_Approved: false, Remarks: "", _manualStatus: true });
         }
       }
     }
@@ -3445,7 +3534,7 @@
     document.getElementById("staffStats").innerHTML = `
       <div class="stat-pill">Total Staff: ${currentStaff.length}</div>
       <div class="stat-pill">Present: ${counts.present}</div>
-      <div class="stat-pill">Absent: ${counts.absent}</div>
+      <div class="stat-pill">Absent: ${counts.absent} (Approved: ${counts.approvedAbsent})</div>
       <div class="stat-pill">Casual Leave (Leave): ${counts.casualLeave}</div>
       <div class="stat-pill">Late: ${counts.late} (Considered: ${counts.consideredLate})</div>
     `;
@@ -3469,9 +3558,12 @@
            </select>`
         : statusBadge(r.Status);
 
-      const consideredTag = (r.Status === "late" && r.Late_Considered)
-        ? ` <span class="considered-yes">[Considered]</span>`
-        : "";
+      let approvalTag = "";
+      if (r.Status === "late" && r.Late_Considered) {
+        approvalTag = ` <span class="considered-yes">[Considered]</span>`;
+      } else if (r.Status === "absent" && r.Absent_Approved) {
+        approvalTag = ` <span class="considered-yes">[Approved]</span>`;
+      }
 
       const remarkCell = needsRemark
         ? `<input type="text" class="remark-input" placeholder="Write reason for ${r.Status}..." value="${escapeAttr(r.Remarks || "")}" oninput="currentStaff[${idx}].Remarks = this.value" />`
@@ -3480,7 +3572,7 @@
       html += `
         <tr>
           <td>${idx + 1}</td><td class="col-id">${r.ID}</td><td>${r.Name}</td><td>${r.Designation}</td><td>${r.Department}</td>
-          <td>${r.In_Time}</td><td>${r.Late_Time}</td><td>${statusCell}${consideredTag}</td><td>${remarkCell}</td>
+          <td>${r.In_Time}</td><td>${r.Late_Time}</td><td>${statusCell}${approvalTag}</td><td>${remarkCell}</td>
         </tr>
       `;
     });
@@ -3491,6 +3583,7 @@
   function updateManualStatus(idx, val) {
     currentStaff[idx].Status = norm(val);
     if (currentStaff[idx].Status !== "late") currentStaff[idx].Late_Considered = false;
+    if (currentStaff[idx].Status !== "absent") currentStaff[idx].Absent_Approved = false;
     renderStaff();
   }
 
@@ -3511,12 +3604,12 @@
         <tbody>
     `;
     currentLabour.forEach((r, idx) => {
-      const consideredTag = (r.Status === "late" && r.Late_Considered)
-        ? ` <span class="considered-yes">[Considered]</span>`
-        : "";
+      let approvalTag = "";
+      if (r.Status === "late" && r.Late_Considered) approvalTag = ` <span class="considered-yes">[Considered]</span>`;
+      else if (r.Status === "absent" && r.Absent_Approved) approvalTag = ` <span class="considered-yes">[Approved]</span>`;
       html += `
         <tr>
-          <td>${idx + 1}</td><td class="col-id">${r.ID}</td><td>${r.Name}</td><td>${r.Designation}</td><td>${r.Department}</td><td>${r.In_Time}</td><td>${statusBadge(r.Status)}${consideredTag}</td>
+          <td>${idx + 1}</td><td class="col-id">${r.ID}</td><td>${r.Name}</td><td>${r.Designation}</td><td>${r.Department}</td><td>${r.In_Time}</td><td>${statusBadge(r.Status)}${approvalTag}</td>
         </tr>
       `;
     });
@@ -3551,7 +3644,7 @@
     const staffExport = currentStaff.map((r, i) => ({
       SL: i + 1, ID: r.ID, Name: r.Name, Designation: r.Designation, Department: r.Department,
       "In Time": r.In_Time, "Late Time": r.Late_Time, Status: r.Status,
-      Consideration: r.Status === "late" ? (r.Late_Considered ? "Considered" : "Not Considered") : "",
+      "Approval Status": r.Status === "late" ? (r.Late_Considered ? "Considered" : "Not Considered") : (r.Status === "absent" ? (r.Absent_Approved ? "Approved" : "Not Approved") : ""),
       Remarks: (r.Status === "absent" || r.Status === "late") ? (r.Remarks || "") : ""
     }));
     const labourExport = currentLabour.map((r, i) => ({
@@ -3711,16 +3804,17 @@
     const staffHead = ["SL", "ID", "Name", "Designation", "Department", "In Time", "Late Time", "Status", "Remarks"];
     const staffBody = currentStaff.map((r, i) => {
       const remBase = (r.Status === "absent" || r.Status === "late") ? (r.Remarks || "") : "";
-      const remWithCons = (r.Status === "late" && r.Late_Considered)
-        ? (remBase ? `${remBase} [Considered]` : "[Considered]")
-        : remBase;
-      return [String(i + 1), r.ID, r.Name, r.Designation, r.Department, r.In_Time, r.Late_Time, r.Status, remWithCons];
+      let tag = "";
+      if (r.Status === "late" && r.Late_Considered) tag = "[Considered]";
+      else if (r.Status === "absent" && r.Absent_Approved) tag = "[Approved]";
+      const remWithTag = tag ? (remBase ? `${remBase} ${tag}` : tag) : remBase;
+      return [String(i + 1), r.ID, r.Name, r.Designation, r.Department, r.In_Time, r.Late_Time, r.Status, remWithTag];
     });
 
     const labourHead = ["SL", "ID", "Name", "Designation", "Department", "In Time", "Status"];
     const labourBody = currentLabour.map((r, i) => [String(i + 1), r.ID, r.Name, r.Designation, r.Department, r.In_Time, r.Status]);
 
-    const staffSummaryLine = `Staff Summary:  Present: ${staffCounts.present}   |   Absent: ${staffCounts.absent}   |   Casual Leave (Leave): ${staffCounts.casualLeave}   |   Late: ${staffCounts.late} (Considered: ${staffCounts.consideredLate})`;
+    const staffSummaryLine = `Staff Summary:  Present: ${staffCounts.present}   |   Absent: ${staffCounts.absent} (Approved: ${staffCounts.approvedAbsent})   |   Casual Leave (Leave): ${staffCounts.casualLeave}   |   Late: ${staffCounts.late} (Considered: ${staffCounts.consideredLate})`;
     const labourSummaryLine = `Labour Summary:  Present: ${labourPresentCount}`;
 
     drawSinglePageReport(doc, dateStr, "Office Staff Attendance List", staffHead, staffBody, 1, 2, printedAtText, false, logoInfo, staffSummaryLine, 7, 1);
@@ -3759,13 +3853,15 @@
     for (const d of dayKeys) {
       const rec = allSaved[d];
       for (const s of (rec.staff || [])) {
-        if (!staffSummary[s.ID]) staffSummary[s.ID] = { ID: s.ID, Name: s.Name, Designation: s.Designation, Present: 0, Late: 0, ConsideredLate: 0, Absent: 0, Casual: 0 };
+        if (!staffSummary[s.ID]) staffSummary[s.ID] = { ID: s.ID, Name: s.Name, Designation: s.Designation, Present: 0, Late: 0, ConsideredLate: 0, Absent: 0, ApprovedAbsent: 0, Casual: 0 };
         if (s.Status === "present") staffSummary[s.ID].Present++;
         else if (s.Status === "late") {
           staffSummary[s.ID].Late++;
           if (s.Late_Considered) staffSummary[s.ID].ConsideredLate++;
-        } else if (s.Status === "absent") staffSummary[s.ID].Absent++;
-        else if (s.Status.includes("casual") || s.Status.includes("leave")) staffSummary[s.ID].Casual++;
+        } else if (s.Status === "absent") {
+          staffSummary[s.ID].Absent++;
+          if (s.Absent_Approved) staffSummary[s.ID].ApprovedAbsent++;
+        } else if (s.Status.includes("casual") || s.Status.includes("leave")) staffSummary[s.ID].Casual++;
       }
       for (const l of (rec.labour || [])) {
         if (!labourDays[l.ID]) labourDays[l.ID] = { ID: l.ID, Name: l.Name, WorkingDays: 0 };
@@ -3774,9 +3870,9 @@
     }
 
     let html = `<p class="note">Saved days in ${month}: <strong>${dayKeys.length}</strong> (${dayKeys.join(", ")})</p>`;
-    html += `<h3>Staff Monthly Summary</h3><div class="table-responsive"><table><thead><tr><th>SL</th><th class="col-id">ID</th><th>Name</th><th>Designation</th><th>Present</th><th>Late</th><th>Considered Late</th><th>Absent</th><th>Casual</th></tr></thead><tbody>`;
+    html += `<h3>Staff Monthly Summary</h3><div class="table-responsive"><table><thead><tr><th>SL</th><th class="col-id">ID</th><th>Name</th><th>Designation</th><th>Present</th><th>Late</th><th>Considered Late</th><th>Absent</th><th>Approved Absent</th><th>Casual</th></tr></thead><tbody>`;
     Object.values(staffSummary).forEach((x, i) => {
-      html += `<tr><td>${i + 1}</td><td class="col-id">${x.ID}</td><td>${x.Name}</td><td>${x.Designation}</td><td>${x.Present}</td><td>${x.Late}</td><td>${x.ConsideredLate}</td><td>${x.Absent}</td><td>${x.Casual}</td></tr>`;
+      html += `<tr><td>${i + 1}</td><td class="col-id">${x.ID}</td><td>${x.Name}</td><td>${x.Designation}</td><td>${x.Present}</td><td>${x.Late}</td><td>${x.ConsideredLate}</td><td>${x.Absent}</td><td>${x.ApprovedAbsent}</td><td>${x.Casual}</td></tr>`;
     });
     html += `</tbody></table></div>`;
 
