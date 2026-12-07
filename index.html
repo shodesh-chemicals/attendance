@@ -916,6 +916,7 @@
           <label class="field-label" for="reportDate" style="margin:0;">Report Date:</label>
           <input type="date" id="reportDate" />
           <button onclick="processFiles()">Load & Filter Reports</button>
+          <button type="button" class="ghost-btn" onclick="repairPunchedAttendanceInSavedRecords()">Fix Punched Rows in Saved Data</button>
         </div>
       </div>
 
@@ -1424,7 +1425,90 @@
   let leaveRecords = [];
   let activeLeaveSubTab = "entry";
 
+  function hasPunchInTime(inTimeStr) {
+    const t = String(inTimeStr || "").trim();
+    return Boolean(t && t !== "00:00:00" && t !== "0:00:00" && t !== "—" && t !== "-" && t.toLowerCase() !== "n/a");
+  }
+
+  function hasLateDuration(lateTimeStr) {
+    const lt = String(lateTimeStr || "").trim();
+    if (!lt || lt === "00:00:00" || lt === "0:00:00" || lt === "—" || lt === "-" || lt.toLowerCase() === "n/a") {
+      return false;
+    }
+    const parts = lt.split(":").map(Number);
+    if (parts.length >= 2 && parts.every(n => !isNaN(n))) {
+      return parts.some(n => n > 0);
+    }
+    return true;
+  }
+
+  function sanitizeRowAttendanceConsistency(row) {
+    if (!row || typeof row !== "object") return row;
+    const cleaned = { ...row };
+    const st = norm(cleaned.Status || "");
+    const punchedIn = hasPunchInTime(cleaned.In_Time);
+    const lateFlag = hasLateDuration(cleaned.Late_Time);
+
+    if (punchedIn && (st.includes("casual") || st.includes("leave") || st === "absent" || !st)) {
+      cleaned.Status = lateFlag ? "late" : "present";
+      const rem = String(cleaned.Remarks || "").trim();
+      if (/^casual\s*leave/i.test(rem) || /^absent/i.test(rem) || /^government\s*holiday/i.test(rem)) {
+        cleaned.Remarks = "";
+      }
+    } else if (!punchedIn && st === "late" && !lateFlag) {
+      cleaned.Status = "absent";
+    }
+    return cleaned;
+  }
+
+  function repairPunchedAttendanceInSavedRecords() {
+    const storageKey = "attendance_records_v1";
+    const allSaved = JSON.parse(localStorage.getItem(storageKey) || "{}");
+    let fixedRows = 0;
+
+    for (const d of Object.keys(allSaved)) {
+      const dayRec = allSaved[d];
+      if (!dayRec) continue;
+      if (Array.isArray(dayRec.staff)) {
+        dayRec.staff = dayRec.staff.map(r => {
+          const before = `${norm(r.Status)}|${String(r.Remarks || "")}`;
+          const afterRow = sanitizeRowAttendanceConsistency(r);
+          const after = `${norm(afterRow.Status)}|${String(afterRow.Remarks || "")}`;
+          if (before !== after) fixedRows++;
+          return afterRow;
+        });
+      }
+      if (Array.isArray(dayRec.labour)) {
+        dayRec.labour = dayRec.labour.map(r => {
+          const before = `${norm(r.Status)}|${String(r.Remarks || "")}`;
+          const afterRow = sanitizeRowAttendanceConsistency(r);
+          const after = `${norm(afterRow.Status)}|${String(afterRow.Remarks || "")}`;
+          if (before !== after) fixedRows++;
+          return afterRow;
+        });
+      }
+    }
+
+    localStorage.setItem(storageKey, JSON.stringify(allSaved));
+    if (Array.isArray(currentStaff) && currentStaff.length) {
+      currentStaff = currentStaff.map(sanitizeRowAttendanceConsistency);
+      renderStaff();
+    }
+    if (Array.isArray(currentLabour) && currentLabour.length) {
+      currentLabour = currentLabour.map(sanitizeRowAttendanceConsistency);
+      renderLabour();
+    }
+    if (activeAttendanceSubTab === "individual") renderIndividualAttendance();
+    else if (activeAttendanceSubTab === "pattern") renderLateAbsentPattern();
+
+    const msgEl = document.getElementById("saveMsg");
+    if (msgEl) {
+      msgEl.textContent = `Checked saved records and fixed ${fixedRows} row(s) where In Time was present but Status showed leave/absent.`;
+    }
+  }
+
   function printAttendanceSection(sectionName) {
+    repairPunchedAttendanceInSavedRecords();
     document.body.classList.remove("print-active-pattern", "print-active-individual");
     if (sectionName === "pattern") {
       renderLateAbsentPattern();
@@ -1611,24 +1695,19 @@
     return null;
   }
 
-  function hasPunchInTime(inTimeStr) {
-    const t = String(inTimeStr || "").trim();
-    return Boolean(t && t !== "00:00:00" && t !== "0:00:00" && t !== "—" && t !== "-");
-  }
-
   function applyApprovedLeavesToRow(row, dateStr) {
-    const leaveHit = getApprovedLeaveForDate(row.ID, row.Name, dateStr);
-    if (!leaveHit) return row;
-    const currentStatus = norm(row.Status || "");
-    const punchedIn = hasPunchInTime(row.In_Time);
-    if (currentStatus === "present" || currentStatus === "late" || punchedIn) {
-      return row;
+    const baseRow = sanitizeRowAttendanceConsistency(row);
+    const currentStatus = norm(baseRow.Status || "");
+    if (hasPunchInTime(baseRow.In_Time) || currentStatus === "present" || currentStatus === "late") {
+      return baseRow;
     }
+    const leaveHit = getApprovedLeaveForDate(baseRow.ID, baseRow.Name, dateStr);
+    if (!leaveHit) return baseRow;
     const labelStatus = leaveHit.leaveType || "casual leave";
     const reasonText = leaveHit.reason ? `${leaveHit.leaveType}: ${leaveHit.reason}` : `${leaveHit.leaveType}`;
     const refPart = leaveHit.reference ? ` [Ref: ${leaveHit.reference}]` : "";
     return {
-      ...row,
+      ...baseRow,
       Status: norm(labelStatus),
       Late_Time: "00:00:00",
       Remarks: `${reasonText}${refPart}`,
@@ -1648,24 +1727,28 @@
       let changedInDay = false;
       if (Array.isArray(dayRec.staff)) {
         dayRec.staff = dayRec.staff.map(r => {
-          const hit = getApprovedLeaveForDate(r.ID, r.Name, d);
-          const currentStatus = norm(r.Status || "");
-          if (hit && currentStatus !== "present" && currentStatus !== "late" && !hasPunchInTime(r.In_Time)) {
+          const cleanR = sanitizeRowAttendanceConsistency(r);
+          const hit = getApprovedLeaveForDate(cleanR.ID, cleanR.Name, d);
+          const currentStatus = norm(cleanR.Status || "");
+          if (hit && currentStatus !== "present" && currentStatus !== "late" && !hasPunchInTime(cleanR.In_Time)) {
             changedInDay = true;
-            return applyApprovedLeavesToRow(r, d);
+            return applyApprovedLeavesToRow(cleanR, d);
           }
-          return r;
+          if (norm(r.Status || "") !== currentStatus) changedInDay = true;
+          return cleanR;
         });
       }
       if (Array.isArray(dayRec.labour)) {
         dayRec.labour = dayRec.labour.map(r => {
-          const hit = getApprovedLeaveForDate(r.ID, r.Name, d);
-          const currentStatus = norm(r.Status || "");
-          if (hit && currentStatus !== "present" && currentStatus !== "late" && !hasPunchInTime(r.In_Time)) {
+          const cleanR = sanitizeRowAttendanceConsistency(r);
+          const hit = getApprovedLeaveForDate(cleanR.ID, cleanR.Name, d);
+          const currentStatus = norm(cleanR.Status || "");
+          if (hit && currentStatus !== "present" && currentStatus !== "late" && !hasPunchInTime(cleanR.In_Time)) {
             changedInDay = true;
-            return applyApprovedLeavesToRow(r, d);
+            return applyApprovedLeavesToRow(cleanR, d);
           }
-          return r;
+          if (norm(r.Status || "") !== currentStatus) changedInDay = true;
+          return cleanR;
         });
       }
       if (changedInDay) updatedEntries++;
@@ -2131,7 +2214,8 @@
       if (groupFilter === "all" || groupFilter === "labour") sets.push(rec.labour || []);
 
       for (const arr of sets) {
-        for (const r of arr) {
+        for (const rawR of arr) {
+          const r = sanitizeRowAttendanceConsistency(rawR);
           const key = normalizeEmpKey(r.ID, r.Name);
           if (!key) continue;
           if (!personMap.has(key)) {
@@ -2231,7 +2315,8 @@
       if (groupFilter === "all" || groupFilter === "labour") sets.push(rec.labour || []);
 
       for (const arr of sets) {
-        for (const r of arr) {
+        for (const rawR of arr) {
+          const r = sanitizeRowAttendanceConsistency(rawR);
           if (!matchesSinglePersonFilter(r)) continue;
           const st = norm(r.Status || "");
           if (st !== "late" && st !== "absent") continue;
@@ -2648,8 +2733,9 @@
     for (const d of dayKeys) {
       const rec = allSaved[d];
       const combined = [...(rec.staff || []), ...(rec.labour || [])];
-      const found = combined.find(item => String(item.ID).trim().toLowerCase() === String(empId).trim().toLowerCase());
-      if (found) {
+      const rawFound = combined.find(item => String(item.ID).trim().toLowerCase() === String(empId).trim().toLowerCase());
+      if (rawFound) {
+        const found = sanitizeRowAttendanceConsistency(rawFound);
         if (!empInfo.name) empInfo.name = found.Name || "";
         if (!empInfo.designation) empInfo.designation = found.Designation || "";
         if (!empInfo.department) empInfo.department = found.Department || "";
@@ -3119,7 +3205,7 @@
   }
 
   function normalizeRow(row) {
-    return {
+    const raw = {
       ID: String(row["ID"] ?? "").trim(),
       Name: String(row["Name"] ?? "").trim(),
       Designation: String(row["Designation"] ?? "").trim(),
@@ -3134,6 +3220,7 @@
       Status: norm(row["Status"] ?? ""),
       Remarks: ""
     };
+    return sanitizeRowAttendanceConsistency(raw);
   }
 
   function getStatusRowClass(st) {
@@ -3544,6 +3631,7 @@
     loadEmployees();
     loadContacts();
     loadLeaveData();
+    repairPunchedAttendanceInSavedRecords();
     document.getElementById("leaveFromDate").value = getTodayISO();
     document.getElementById("leaveToDate").value = getTodayISO();
     syncLeaveDaysPreview();
