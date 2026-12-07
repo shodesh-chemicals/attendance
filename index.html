@@ -31,12 +31,8 @@
       --danger-hover: #dc2626;
       --success: #10b981;
       --success-hover: #059669;
-      --absent-bg: #dc2626;
-      --absent-text: #ffffff;
-      --absent-border: #991b1b;
-      --late-bg: #facc15;
-      --late-text: #0f172a;
-      --late-border: #ca8a04;
+      --absent-text: #ef4444;
+      --late-text: #eab308;
     }
     * {
       box-sizing: border-box;
@@ -496,16 +492,26 @@
     tbody tr:hover td {
       background: #121822;
     }
-    tr.row-absent td {
-      background: var(--absent-bg) !important;
-      color: var(--absent-text) !important;
-      font-weight: 600;
+
+    /* Text-only highlight for LATE and ABSENT words */
+    .status-text {
+      font-weight: 700;
+      text-transform: uppercase;
+      font-size: 11px;
+      letter-spacing: 0.02em;
+      background: transparent !important;
+      border: none !important;
+      padding: 0 !important;
     }
-    tr.row-late td {
-      background: var(--late-bg) !important;
-      color: var(--late-text) !important;
-      font-weight: 600;
+    .status-text-absent {
+      color: #ef4444 !important;
+      font-weight: 800 !important;
     }
+    .status-text-late {
+      color: #eab308 !important;
+      font-weight: 800 !important;
+    }
+
     .badge {
       display: inline-block;
       padding: 2px 7px;
@@ -518,16 +524,18 @@
       color: #e2e8f0;
     }
     .badge-absent {
-      background: #b91c1c !important;
-      color: #ffffff !important;
-      border-color: #7f1d1d !important;
-      font-weight: 700;
+      background: transparent !important;
+      color: #ef4444 !important;
+      border: none !important;
+      padding: 0 !important;
+      font-weight: 800 !important;
     }
     .badge-late {
-      background: #eab308 !important;
-      color: #0f172a !important;
-      border-color: #a16207 !important;
-      font-weight: 700;
+      background: transparent !important;
+      color: #eab308 !important;
+      border: none !important;
+      padding: 0 !important;
+      font-weight: 800 !important;
     }
     .note {
       font-size: 12.5px;
@@ -758,25 +766,16 @@
         background: #f1f5f9 !important;
         color: #0f172a !important;
       }
-      tr.row-absent td {
-        background: #dc2626 !important;
-        color: #ffffff !important;
-        font-weight: 700 !important;
+      /* Text-only highlight on print (no cell/row fill) */
+      .status-text-absent, .badge-absent {
+        background: transparent !important;
+        color: #dc2626 !important;
+        font-weight: 800 !important;
       }
-      tr.row-late td {
-        background: #facc15 !important;
-        color: #0f172a !important;
-        font-weight: 700 !important;
-      }
-      .badge-absent {
-        background: #dc2626 !important;
-        color: #ffffff !important;
-        border-color: #991b1b !important;
-      }
-      .badge-late {
-        background: #facc15 !important;
-        color: #0f172a !important;
-        border-color: #ca8a04 !important;
+      .status-text-late, .badge-late {
+        background: transparent !important;
+        color: #b45309 !important;
+        font-weight: 800 !important;
       }
       input[type="text"].cell-edit, select.cell-edit {
         border: none !important;
@@ -1009,7 +1008,7 @@
 
           <div class="no-print">
             <h2>Late &amp; Absent Pattern</h2>
-            <p class="subtitle">Ordered by your daily attendance sheet sequence (each person's Late &amp; Absent rows grouped consecutively). Absent rows appear in red with white font; Late rows appear in yellow with black font.</p>
+            <p class="subtitle">Ordered by your daily attendance sheet sequence (each person's Late &amp; Absent rows grouped consecutively). Only the <strong>LATE</strong> and <strong>ABSENT</strong> text is highlighted.</p>
 
             <div class="controls-row" style="border-top:none; padding-top:6px; margin-top:8px;">
               <label class="field-label" for="patFromDate" style="margin:0;">From:</label>
@@ -1876,9 +1875,8 @@
       html += `<tr><td colspan="11" style="text-align:center; color:#94a3b8;">No leave entries recorded yet.</td></tr>`;
     } else {
       leaveRecords.forEach((r, idx) => {
-        const rowClass = r.status === "Rejected" ? "row-absent" : (r.status === "Pending" ? "row-late" : "");
         html += `
-          <tr class="${rowClass}">
+          <tr>
             <td>${idx + 1}</td>
             <td>${escapeAttr(r.empId)}</td>
             <td>${escapeAttr(r.empName)}</td>
@@ -2354,7 +2352,6 @@
       }
     }
 
-    // Group each person's records consecutively in the exact order of the daily sheet
     const groupMap = new Map();
     for (const ev of events) {
       const gKey = ev.personKey || `${ev.id}_${ev.name}`.toLowerCase();
@@ -2456,9 +2453,8 @@
       html += `<tr><td colspan="10" style="text-align:center; color:#94a3b8;">No Late or Absent records found in the selected period.</td></tr>`;
     } else {
       events.forEach((r, idx) => {
-        const rowClass = r.status === "absent" ? "row-absent" : "row-late";
         html += `
-          <tr class="${rowClass}">
+          <tr>
             <td>${idx + 1}</td>
             <td>${escapeAttr(r.date)}</td>
             <td>${escapeAttr(r.id)}</td>
@@ -2580,15 +2576,13 @@
         fontStyle: "bold"
       },
       didParseCell: function (hookData) {
-        if (hookData.section === "body" && events[hookData.row.index]) {
+        if (hookData.section === "body" && hookData.column.index === 8 && events[hookData.row.index]) {
           const st = events[hookData.row.index].status;
           if (st === "absent") {
-            hookData.cell.styles.fillColor = [220, 38, 38];
-            hookData.cell.styles.textColor = [255, 255, 255];
+            hookData.cell.styles.textColor = [220, 38, 38];
             hookData.cell.styles.fontStyle = "bold";
           } else if (st === "late") {
-            hookData.cell.styles.fillColor = [250, 204, 21];
-            hookData.cell.styles.textColor = [15, 23, 42];
+            hookData.cell.styles.textColor = [180, 83, 9];
             hookData.cell.styles.fontStyle = "bold";
           }
         }
@@ -2764,7 +2758,7 @@
     } else {
       logs.forEach((row, i) => {
         html += `
-          <tr class="${getStatusRowClass(row.status)}">
+          <tr>
             <td>${i + 1}</td>
             <td>${escapeAttr(formatDateDDMMYYYY(row.date))}</td>
             <td>${escapeAttr(row.inTime)}</td>
@@ -2852,15 +2846,13 @@
       styles: { font: "helvetica", fontSize: 8.0, cellPadding: 1.5, fillColor: [255, 255, 255], textColor: [15, 23, 42], lineColor: [203, 213, 225], lineWidth: 0.15 },
       headStyles: { font: "helvetica", fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: "bold" },
       didParseCell: function (hookData) {
-        if (hookData.section === "body" && logs[hookData.row.index]) {
+        if (hookData.section === "body" && hookData.column.index === 4 && logs[hookData.row.index]) {
           const st = norm(logs[hookData.row.index].status || "");
           if (st === "absent") {
-            hookData.cell.styles.fillColor = [220, 38, 38];
-            hookData.cell.styles.textColor = [255, 255, 255];
+            hookData.cell.styles.textColor = [220, 38, 38];
             hookData.cell.styles.fontStyle = "bold";
           } else if (st === "late") {
-            hookData.cell.styles.fillColor = [250, 204, 21];
-            hookData.cell.styles.textColor = [15, 23, 42];
+            hookData.cell.styles.textColor = [180, 83, 9];
             hookData.cell.styles.fontStyle = "bold";
           }
         }
@@ -3185,18 +3177,11 @@
     return sanitizeRowAttendanceConsistency(raw);
   }
 
-  function getStatusRowClass(st) {
-    const s = norm(st);
-    if (s === "absent") return "row-absent";
-    if (s === "late") return "row-late";
-    return "";
-  }
-
   function statusBadge(st) {
     const s = norm(st);
-    if (s === "absent") return `<span class="badge badge-absent">${st}</span>`;
-    if (s === "late") return `<span class="badge badge-late">${st}</span>`;
-    return `<span class="badge">${st}</span>`;
+    if (s === "absent") return `<span class="status-text status-text-absent">${escapeAttr(st)}</span>`;
+    if (s === "late") return `<span class="status-text status-text-late">${escapeAttr(st)}</span>`;
+    return `<span class="badge">${escapeAttr(st)}</span>`;
   }
 
   function getStaffCounts(rows) {
@@ -3294,7 +3279,7 @@
         : `<span style="color:#94a3b8;">—</span>`;
 
       html += `
-        <tr class="${getStatusRowClass(r.Status)}">
+        <tr>
           <td>${idx + 1}</td><td>${r.ID}</td><td>${r.Name}</td><td>${r.Designation}</td><td>${r.Department}</td>
           <td>${r.In_Time}</td><td>${r.Late_Time}</td><td>${statusCell}</td><td>${remarkCell}</td>
         </tr>
@@ -3327,7 +3312,7 @@
     `;
     currentLabour.forEach((r, idx) => {
       html += `
-        <tr class="${getStatusRowClass(r.Status)}">
+        <tr>
           <td>${idx + 1}</td><td>${r.ID}</td><td>${r.Name}</td><td>${r.Designation}</td><td>${r.Department}</td><td>${r.In_Time}</td><td>${statusBadge(r.Status)}</td>
         </tr>
       `;
@@ -3412,7 +3397,7 @@
     doc.text(summaryText, leftMargin, yTop + 1.2);
   }
 
-  function drawSinglePageReport(doc, dateStr, subTitle, headRow, bodyRows, pageNumber, totalPages, printedAtText, isLabourPage, logoInfo, summaryText) {
+  function drawSinglePageReport(doc, dateStr, subTitle, headRow, bodyRows, pageNumber, totalPages, printedAtText, isLabourPage, logoInfo, summaryText, statusColIdx = -1) {
     if (isLabourPage) doc.addPage("a4", "portrait");
 
     const pageWidth = doc.internal.pageSize.getWidth();
@@ -3461,6 +3446,18 @@
       styles: { font: "helvetica", fontSize, cellPadding: cellPad, fillColor: [255, 255, 255], textColor: [15, 23, 42], lineColor: [203, 213, 225], lineWidth: 0.15, overflow: "ellipsize" },
       headStyles: { font: "helvetica", fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: "bold", cellPadding: cellPad + 0.15 },
       alternateRowStyles: { fillColor: [255, 255, 255] },
+      didParseCell: function (hookData) {
+        if (statusColIdx >= 0 && hookData.section === "body" && hookData.column.index === statusColIdx) {
+          const val = norm(hookData.cell.raw || "");
+          if (val === "absent") {
+            hookData.cell.styles.textColor = [220, 38, 38];
+            hookData.cell.styles.fontStyle = "bold";
+          } else if (val === "late") {
+            hookData.cell.styles.textColor = [180, 83, 9];
+            hookData.cell.styles.fontStyle = "bold";
+          }
+        }
+      },
       margin: { left: leftMargin, right: rightMargin, top: 28.8, bottom: bottomMargin }
     });
 
@@ -3513,8 +3510,8 @@
     const staffSummaryLine = `Staff Summary:  Present: ${staffCounts.present}   |   Absent: ${staffCounts.absent}   |   Casual Leave (Leave): ${staffCounts.casualLeave}   |   Late: ${staffCounts.late}`;
     const labourSummaryLine = `Labour Summary:  Present: ${labourPresentCount}`;
 
-    drawSinglePageReport(doc, dateStr, "Office Staff Attendance List", staffHead, staffBody, 1, 2, printedAtText, false, logoInfo, staffSummaryLine);
-    drawSinglePageReport(doc, dateStr, "Daily Labour Attendance List", labourHead, labourBody, 2, 2, printedAtText, true, logoInfo, labourSummaryLine);
+    drawSinglePageReport(doc, dateStr, "Office Staff Attendance List", staffHead, staffBody, 1, 2, printedAtText, false, logoInfo, staffSummaryLine, 7);
+    drawSinglePageReport(doc, dateStr, "Daily Labour Attendance List", labourHead, labourBody, 2, 2, printedAtText, true, logoInfo, labourSummaryLine, 6);
 
     doc.save(`Attendance_Report_${dateStr}.pdf`);
     document.getElementById("saveMsg").textContent = `Saved for ${dateStr} & downloaded 2-page A4 PDF report.`;
