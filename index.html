@@ -457,14 +457,62 @@
       font-size: 12px;
       font-weight: 600;
     }
+    .short-summary-line {
+      margin-top: 12px;
+      padding: 8px 12px;
+      border-radius: 6px;
+      background: #111827;
+      border-left: 3px solid var(--primary);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
 
-    /* Monthly Chart Box */
+    /* Monthly Report Rich Layout */
+    .monthly-banner-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      background: #0b1019;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+    .monthly-banner-logo {
+      height: 50px;
+      width: auto;
+      max-width: 140px;
+      object-fit: contain;
+      background: #ffffff;
+      padding: 4px 6px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+    }
+    .monthly-narrative-box {
+      background: #0c121d;
+      border: 1px solid var(--border);
+      border-left: 3.5px solid #38bdf8;
+      border-radius: 7px;
+      padding: 12px 15px;
+      margin: 12px 0 16px;
+      font-size: 12.5px;
+      color: #cbd5e1;
+      line-height: 1.6;
+    }
+    .charts-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+      gap: 14px;
+      margin: 14px 0 16px;
+    }
     .chart-card-box {
       background: #0b0f16;
       border: 1px solid var(--border-strong);
       border-radius: 8px;
       padding: 14px 16px;
-      margin: 14px 0 16px;
+      margin: 12px 0 14px;
     }
     .chart-canvas-wrap {
       width: 100%;
@@ -474,7 +522,7 @@
       display: block;
       width: 100%;
       max-width: 100%;
-      height: 250px;
+      height: 230px;
       background: #090c11;
       border-radius: 6px;
     }
@@ -755,17 +803,32 @@
       body.print-active-dailylog #dailyLogSubView > .sw-window-body > .card {
         display: block !important;
       }
+      body.print-active-dailylog .short-summary-line {
+        background: #f1f5f9 !important;
+        color: #0f172a !important;
+        border-left-color: #1e3a8a !important;
+      }
 
       body.print-active-monthly #monthlyReportSubView,
       body.print-active-monthly #monthlyReportSubView > .sw-window-body,
       body.print-active-monthly #monthlyReportSubView > .sw-window-body > .card {
         display: block !important;
       }
+      body.print-active-monthly .monthly-banner-box,
+      body.print-active-monthly .monthly-narrative-box,
       body.print-active-monthly .chart-card-box {
         background: #ffffff !important;
+        color: #0f172a !important;
         border: 1px solid #cbd5e1 !important;
         break-inside: avoid;
         page-break-inside: avoid;
+      }
+      body.print-active-monthly .monthly-narrative-box {
+        border-left: 3.5px solid #1e3a8a !important;
+      }
+      body.print-active-monthly .monthly-banner-logo {
+        background: transparent !important;
+        border: none !important;
       }
 
       .container, .card, .sw-window, .sw-window-body, .workspace-main, #attendanceView {
@@ -1077,7 +1140,7 @@
       </div>
     </div>
 
-    <!-- 3. MONTHLY ATTENDANCE REPORT (FROM - TO + GENERATE REPORT + TABLE + CHART + FOOTER) SUB-WINDOW -->
+    <!-- 3. MONTHLY ATTENDANCE REPORT (FROM - TO + GENERATE REPORT + NARRATIVE + CHARTS + DEPT TABLE + FOOTER) SUB-WINDOW -->
     <div id="monthlyReportSubView" class="sw-window" style="display:none;">
       <div class="sw-window-bar">
         <div class="sw-window-title"><span class="sw-window-dot"></span><span>Module Window: Monthly Attendance</span></div>
@@ -1095,7 +1158,7 @@
 
           <div class="no-print">
             <h2>Monthly Attendance Report</h2>
-            <p class="subtitle">Select <strong>From</strong> and <strong>To</strong> dates (e.g., 1st of the month to the last day of the month) and click <strong>Generate Report</strong> to build a complete monthly report with summary table, visual chart, Prepared By, Printed Date, and Page Number.</p>
+            <p class="subtitle">Select <strong>From</strong> and <strong>To</strong> dates (e.g., 1st of the month to the last day of the month) and click <strong>Generate Report</strong> to build a comprehensive monthly report with executive notes, multiple charts, department-wise table, Prepared By, Printed Date, and Page Number.</p>
 
             <div class="controls-row" style="border-top:none; padding-top:6px; margin-top:8px;">
               <label class="field-label" for="mRepFromDate" style="margin:0;">From:</label>
@@ -1104,7 +1167,7 @@
               <label class="field-label" for="mRepToDate" style="margin:0;">To:</label>
               <input type="date" id="mRepToDate" />
 
-              <label class="field-label" for="mRepGroupFilter" style="margin:0;">Category:</label>
+              <label class="field-label" for="mRepGroupFilter" style="margin:0;">Scope:</label>
               <select id="mRepGroupFilter">
                 <option value="all">All (Office Staff + Daily Labour)</option>
                 <option value="staff">Office Staff Only</option>
@@ -1822,6 +1885,9 @@
         "print-active-dailylog",
         "print-active-monthly"
       );
+      if (sectionName === "monthlyReport" && lastGeneratedMonthlyReport) {
+        renderAllMonthlyCharts(lastGeneratedMonthlyReport);
+      }
     }, 300);
   }
 
@@ -1860,8 +1926,6 @@
     let lateCount = 0;
     let absentCount = 0;
     let leaveCount = 0;
-    let staffCount = 0;
-    let labourCount = 0;
 
     for (const d of dayKeys) {
       const rec = allSaved[d] || {};
@@ -1880,8 +1944,6 @@
       for (const item of entries) {
         const r = item.row;
         const st = norm(r.Status || "");
-        if (item.category === "Office Staff") staffCount++;
-        else labourCount++;
 
         if (st === "present") presentCount++;
         else if (st === "late") lateCount++;
@@ -1908,6 +1970,8 @@
       ? "Office Staff"
       : (groupFilter === "labour" ? "Daily Labour" : "All (Office Staff + Daily Labour)");
 
+    const shortSummaryText = `Present: ${presentCount}   |   Late: ${lateCount}   |   Absent: ${absentCount}   |   Leave: ${leaveCount}`;
+
     return {
       fromDate,
       toDate,
@@ -1919,8 +1983,7 @@
       lateCount,
       absentCount,
       leaveCount,
-      staffCount,
-      labourCount
+      shortSummaryText
     };
   }
 
@@ -1934,19 +1997,7 @@
       return;
     }
 
-    const {
-      fromDate,
-      toDate,
-      filterLabel,
-      dayKeys,
-      rows,
-      presentCount,
-      lateCount,
-      absentCount,
-      leaveCount,
-      staffCount,
-      labourCount
-    } = data;
+    const { fromDate, toDate, filterLabel, rows, shortSummaryText } = data;
 
     const subEl = document.getElementById("dailyLogPrintSubtitle");
     if (subEl) {
@@ -1954,15 +2005,6 @@
     }
 
     let html = `
-      <div class="stats">
-        <div class="stat-pill">Filter: ${escapeAttr(filterLabel)}</div>
-        <div class="stat-pill">Days: ${dayKeys.length}</div>
-        <div class="stat-pill">Total Rows: ${rows.length} (Staff: ${staffCount} | Labour: ${labourCount})</div>
-        <div class="stat-pill">Present: ${presentCount}</div>
-        <div class="stat-pill">Late: ${lateCount}</div>
-        <div class="stat-pill">Absent: ${absentCount}</div>
-        <div class="stat-pill">Leave/Holiday: ${leaveCount}</div>
-      </div>
       <div class="table-responsive">
         <table>
           <thead>
@@ -2005,7 +2047,12 @@
       });
     }
 
-    html += `</tbody></table></div>`;
+    html += `
+          </tbody>
+        </table>
+      </div>
+      <div class="short-summary-line">${escapeAttr(shortSummaryText)}</div>
+    `;
     wrap.innerHTML = html;
   }
 
@@ -2028,6 +2075,11 @@
       Status: r.status,
       Remarks: r.remarks || ""
     }));
+    excelRows.push({});
+    excelRows.push({
+      SL: "Summary",
+      Name: `Present: ${data.presentCount} | Late: ${data.lateCount} | Absent: ${data.absentCount} | Leave: ${data.leaveCount}`
+    });
     const safeCat = data.groupFilter.replace(/[^a-zA-Z0-9_-]/g, "_");
     downloadExcel(excelRows, `Daily_Attendance_${safeCat}_${data.fromDate}_to_${data.toDate}.xlsx`);
   }
@@ -2113,10 +2165,9 @@
       margin: { left: leftMargin, right: rightMargin, top: 18, bottom: 34 }
     });
 
-    const summaryLine = `Filter: ${data.filterLabel}   |   Days: ${data.dayKeys.length}   |   Total Rows: ${data.rows.length}   |   Present: ${data.presentCount}   |   Late: ${data.lateCount}   |   Absent: ${data.absentCount}   |   Leave/Holiday: ${data.leaveCount}`;
     let afterY = (doc.lastAutoTable && doc.lastAutoTable.finalY) ? doc.lastAutoTable.finalY + 5 : 40;
     if (afterY > pageHeight - 34) { doc.addPage("a4", "landscape"); afterY = 18; }
-    drawInlineSummaryLineInPDF(doc, summaryLine, pageWidth, leftMargin, rightMargin, afterY);
+    drawInlineSummaryLineInPDF(doc, data.shortSummaryText, pageWidth, leftMargin, rightMargin, afterY);
 
     const totalPages = doc.internal.getNumberOfPages();
     const nameText = "Md. Ibrahim Hossain";
@@ -2146,7 +2197,7 @@
   }
 
   /* =========================================================================
-     MONTHLY ATTENDANCE REPORT (FROM - TO + GENERATE REPORT + TABLE + CHART)
+     MONTHLY ATTENDANCE REPORT (RICH NARRATIVE + 3 CHARTS + DEPT TABLE + PDF)
      ========================================================================= */
   function getMonthStartEndDefaults() {
     const allSaved = JSON.parse(localStorage.getItem("attendance_records_v1") || "{}");
@@ -2188,6 +2239,7 @@
     }
 
     const personMap = new Map();
+    const deptMap = new Map();
     const dailyTrend = [];
     let seq = 0;
 
@@ -2203,12 +2255,12 @@
       const entries = [];
       if (groupFilter === "all" || groupFilter === "staff") {
         for (const r of (rec.staff || [])) {
-          entries.push({ category: "Office Staff", row: sanitizeRowAttendanceConsistency(r) });
+          entries.push({ row: sanitizeRowAttendanceConsistency(r) });
         }
       }
       if (groupFilter === "all" || groupFilter === "labour") {
         for (const r of (rec.labour || [])) {
-          entries.push({ category: "Daily Labour", row: sanitizeRowAttendanceConsistency(r) });
+          entries.push({ row: sanitizeRowAttendanceConsistency(r) });
         }
       }
 
@@ -2217,14 +2269,15 @@
       for (const item of entries) {
         const r = item.row;
         const pKey = normalizeEmpKey(r.ID, r.Name);
+        const deptName = (r.Department && String(r.Department).trim()) ? String(r.Department).trim() : "General";
+
         if (!personMap.has(pKey)) {
           personMap.set(pKey, {
             rank: seq++,
             id: r.ID || "N/A",
             name: r.Name || "Unnamed",
-            category: item.category,
             designation: r.Designation || "N/A",
-            department: r.Department || "N/A",
+            department: deptName,
             present: 0,
             late: 0,
             consideredLate: 0,
@@ -2236,13 +2289,29 @@
         }
         const p = personMap.get(pKey);
         p.recordedDays++;
+
+        if (!deptMap.has(deptName)) {
+          deptMap.set(deptName, {
+            department: deptName,
+            present: 0,
+            late: 0,
+            absent: 0,
+            leave: 0,
+            totalEntries: 0
+          });
+        }
+        const dep = deptMap.get(deptName);
+        dep.totalEntries++;
+
         const st = norm(r.Status || "");
         if (st === "present") {
           p.present++;
+          dep.present++;
           totalPresent++;
           dayP++;
         } else if (st === "late") {
           p.late++;
+          dep.late++;
           totalLate++;
           dayL++;
           if (r.Late_Considered) {
@@ -2251,6 +2320,7 @@
           }
         } else if (st === "absent") {
           p.absent++;
+          dep.absent++;
           totalAbsent++;
           dayA++;
           if (r.Absent_Approved) {
@@ -2259,6 +2329,7 @@
           }
         } else if (st.includes("casual") || st.includes("leave") || st.includes("holiday")) {
           p.leave++;
+          dep.leave++;
           totalLeave++;
           dayLv++;
         }
@@ -2275,17 +2346,24 @@
     }
 
     const summaryRows = [...personMap.values()].sort((a, b) => a.rank - b.rank);
-    const filterLabel = groupFilter === "staff"
+    const deptRows = [...deptMap.values()].sort((a, b) => b.totalEntries - a.totalEntries);
+    const totalEntriesAll = totalPresent + totalLate + totalAbsent + totalLeave;
+    const attendanceRatePct = totalEntriesAll > 0
+      ? (((totalPresent + totalLate) / totalEntriesAll) * 100).toFixed(1)
+      : "0.0";
+
+    const scopeLabel = groupFilter === "staff"
       ? "Office Staff Only"
-      : (groupFilter === "labour" ? "Daily Labour Only" : "All (Office Staff + Daily Labour)");
+      : (groupFilter === "labour" ? "Daily Labour Only" : "All Employees (Office Staff & Daily Labour)");
 
     return {
       fromDate,
       toDate,
       groupFilter,
-      filterLabel,
+      scopeLabel,
       dayKeys,
       summaryRows,
+      deptRows,
       dailyTrend,
       totalPresent,
       totalLate,
@@ -2293,17 +2371,17 @@
       totalAbsent,
       totalApprovedAbsent,
       totalLeave,
+      totalEntriesAll,
+      attendanceRatePct,
       generatedAt: formatPrintTimestamp(new Date())
     };
   }
 
-  function renderMonthlyAttendanceChart(canvasId, data) {
-    const canvas = document.getElementById(canvasId);
-    if (!canvas || !data || !Array.isArray(data.dailyTrend) || !data.dailyTrend.length) return;
-
+  function renderMonthlyTrendChart(canvas, data, isPrintMode) {
+    if (!canvas || !data || !data.dailyTrend.length) return;
     const dpr = window.devicePixelRatio || 1;
-    const cssWidth = Math.max(canvas.parentElement ? canvas.parentElement.clientWidth - 8 : 780, 560);
-    const cssHeight = 240;
+    const cssWidth = Math.max(canvas.parentElement ? canvas.parentElement.clientWidth - 8 : 520, 320);
+    const cssHeight = 225;
     canvas.style.width = `${cssWidth}px`;
     canvas.style.height = `${cssHeight}px`;
     canvas.width = Math.round(cssWidth * dpr);
@@ -2312,7 +2390,6 @@
     const ctx = canvas.getContext("2d");
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    const isPrintMode = document.body.classList.contains("print-active-monthly");
     const bgColor = isPrintMode ? "#ffffff" : "#0b1018";
     const textColor = isPrintMode ? "#0f172a" : "#e2e8f0";
     const mutedColor = isPrintMode ? "#475569" : "#94a3b8";
@@ -2321,27 +2398,18 @@
     ctx.fillStyle = bgColor;
     ctx.fillRect(0, 0, cssWidth, cssHeight);
 
-    const padLeft = 40;
-    const padRight = 18;
-    const padTop = 34;
-    const padBottom = 34;
-    const plotW = Math.max(cssWidth - padLeft - padRight, 120);
-    const plotH = Math.max(cssHeight - padTop - padBottom, 80);
-
-    const maxVal = Math.max(
-      1,
-      ...data.dailyTrend.map(d => Math.max(d.present, d.late, d.absent, d.leave))
-    );
+    const padLeft = 36, padRight = 14, padTop = 32, padBottom = 32;
+    const plotW = Math.max(cssWidth - padLeft - padRight, 100);
+    const plotH = Math.max(cssHeight - padTop - padBottom, 70);
+    const maxVal = Math.max(1, ...data.dailyTrend.map(d => Math.max(d.present, d.late, d.absent, d.leave)));
     const ySteps = 4;
 
-    ctx.font = "11px Inter, Arial, sans-serif";
+    ctx.font = "10.5px Inter, Arial, sans-serif";
     ctx.textAlign = "right";
     ctx.textBaseline = "middle";
     for (let s = 0; s <= ySteps; s++) {
       const ratio = s / ySteps;
       const yPos = padTop + plotH - ratio * plotH;
-      const valLabel = Math.round(ratio * maxVal);
-
       ctx.strokeStyle = gridColor;
       ctx.lineWidth = 1;
       ctx.beginPath();
@@ -2350,38 +2418,36 @@
       ctx.stroke();
 
       ctx.fillStyle = mutedColor;
-      ctx.fillText(String(valLabel), padLeft - 7, yPos);
+      ctx.fillText(String(Math.round(ratio * maxVal)), padLeft - 6, yPos);
     }
 
     const series = [
       { key: "present", label: "Present", color: "#10b981" },
       { key: "late", label: "Late", color: "#f59e0b" },
       { key: "absent", label: "Absent", color: "#ef4444" },
-      { key: "leave", label: "Leave/HD", color: "#38bdf8" }
+      { key: "leave", label: "Leave", color: "#38bdf8" }
     ];
 
-    // Legend
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     let legX = padLeft;
     for (const ser of series) {
       ctx.fillStyle = ser.color;
-      ctx.fillRect(legX, 11, 10, 10);
+      ctx.fillRect(legX, 10, 9, 9);
       ctx.fillStyle = textColor;
-      ctx.font = "600 11px Inter, Arial, sans-serif";
-      ctx.fillText(ser.label, legX + 14, 16);
-      legX += ctx.measureText(ser.label).width + 28;
+      ctx.font = "600 10.5px Inter, Arial, sans-serif";
+      ctx.fillText(ser.label, legX + 13, 14.5);
+      legX += ctx.measureText(ser.label).width + 24;
     }
 
     const nDays = data.dailyTrend.length;
     const slotW = plotW / nDays;
-    const barGroupW = Math.min(slotW * 0.72, 44);
-    const barW = Math.max(barGroupW / series.length, 3);
+    const barGroupW = Math.min(slotW * 0.72, 36);
+    const barW = Math.max(barGroupW / series.length, 2.5);
 
     data.dailyTrend.forEach((dayItem, idx) => {
       const groupCenter = padLeft + idx * slotW + slotW / 2;
       const startX = groupCenter - (barW * series.length) / 2;
-
       series.forEach((ser, sIdx) => {
         const val = dayItem[ser.key] || 0;
         const h = (val / maxVal) * plotH;
@@ -2390,16 +2456,196 @@
         ctx.fillStyle = ser.color;
         ctx.fillRect(x, y, Math.max(barW - 1, 2), h);
       });
+      ctx.fillStyle = mutedColor;
+      ctx.font = "9.5px Inter, Arial, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      const showEvery = nDays > 16 ? 2 : 1;
+      if (idx % showEvery === 0 || idx === nDays - 1) {
+        ctx.fillText(dayItem.shortLabel, groupCenter, padTop + plotH + 6);
+      }
+    });
+  }
+
+  function renderMonthlyDonutChart(canvas, data, isPrintMode) {
+    if (!canvas || !data) return;
+    const dpr = window.devicePixelRatio || 1;
+    const cssWidth = Math.max(canvas.parentElement ? canvas.parentElement.clientWidth - 8 : 420, 300);
+    const cssHeight = 225;
+    canvas.style.width = `${cssWidth}px`;
+    canvas.style.height = `${cssHeight}px`;
+    canvas.width = Math.round(cssWidth * dpr);
+    canvas.height = Math.round(cssHeight * dpr);
+
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const bgColor = isPrintMode ? "#ffffff" : "#0b1018";
+    const textColor = isPrintMode ? "#0f172a" : "#e2e8f0";
+    const mutedColor = isPrintMode ? "#475569" : "#94a3b8";
+
+    ctx.fillStyle = bgColor;
+    ctx.fillRect(0, 0, cssWidth, cssHeight);
+
+    const slices = [
+      { label: "Present", val: data.totalPresent, color: "#10b981" },
+      { label: "Late", val: data.totalLate, color: "#f59e0b" },
+      { label: "Absent", val: data.totalAbsent, color: "#ef4444" },
+      { label: "Leave", val: data.totalLeave, color: "#38bdf8" }
+    ];
+    const total = slices.reduce((acc, s) => acc + s.val, 0);
+
+    const cx = Math.min(115, cssWidth * 0.28);
+    const cy = cssHeight / 2 + 4;
+    const outerR = 66;
+    const innerR = 38;
+
+    if (total <= 0) {
+      ctx.fillStyle = mutedColor;
+      ctx.font = "11.5px Inter, Arial, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("No attendance counts", cx, cy);
+      return;
+    }
+
+    let startAngle = -Math.PI / 2;
+    for (const sl of slices) {
+      const sweep = (sl.val / total) * Math.PI * 2;
+      if (sweep > 0) {
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, outerR, startAngle, startAngle + sweep);
+        ctx.closePath();
+        ctx.fillStyle = sl.color;
+        ctx.fill();
+        startAngle += sweep;
+      }
+    }
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, innerR, 0, Math.PI * 2);
+    ctx.fillStyle = bgColor;
+    ctx.fill();
+
+    ctx.fillStyle = textColor;
+    ctx.font = "700 13px Inter, Arial, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(`${data.attendanceRatePct}%`, cx, cy - 5);
+    ctx.fillStyle = mutedColor;
+    ctx.font = "500 9.5px Inter, Arial, sans-serif";
+    ctx.fillText("Present+Late", cx, cy + 9);
+
+    let legX = cx + outerR + 24;
+    let legY = 42;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    for (const sl of slices) {
+      const pct = total > 0 ? ((sl.val / total) * 100).toFixed(1) : "0.0";
+      ctx.fillStyle = sl.color;
+      ctx.fillRect(legX, legY - 5, 10, 10);
+      ctx.fillStyle = textColor;
+      ctx.font = "600 11px Inter, Arial, sans-serif";
+      ctx.fillText(`${sl.label}: ${sl.val} (${pct}%)`, legX + 15, legY);
+      legY += 28;
+    }
+  }
+
+  function renderDepartmentBarChart(canvas, data, isPrintMode) {
+    if (!canvas || !data || !data.deptRows.length) return;
+    const dpr = window.devicePixelRatio || 1;
+    const cssWidth = Math.max(canvas.parentElement ? canvas.parentElement.clientWidth - 8 : 760, 360);
+    const cssHeight = 230;
+    canvas.style.width = `${cssWidth}px`;
+    canvas.style.height = `${cssHeight}px`;
+    canvas.width = Math.round(cssWidth * dpr);
+    canvas.height = Math.round(cssHeight * dpr);
+
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const bgColor = isPrintMode ? "#ffffff" : "#0b1018";
+    const textColor = isPrintMode ? "#0f172a" : "#e2e8f0";
+    const mutedColor = isPrintMode ? "#475569" : "#94a3b8";
+    const gridColor = isPrintMode ? "#e2e8f0" : "#1e293b";
+
+    ctx.fillStyle = bgColor;
+    ctx.fillRect(0, 0, cssWidth, cssHeight);
+
+    const padLeft = 38, padRight = 16, padTop = 32, padBottom = 36;
+    const plotW = Math.max(cssWidth - padLeft - padRight, 120);
+    const plotH = Math.max(cssHeight - padTop - padBottom, 70);
+    const maxVal = Math.max(1, ...data.deptRows.map(d => Math.max(d.present, d.late, d.absent, d.leave)));
+    const ySteps = 4;
+
+    ctx.font = "10.5px Inter, Arial, sans-serif";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    for (let s = 0; s <= ySteps; s++) {
+      const ratio = s / ySteps;
+      const yPos = padTop + plotH - ratio * plotH;
+      ctx.strokeStyle = gridColor;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(padLeft, yPos);
+      ctx.lineTo(padLeft + plotW, yPos);
+      ctx.stroke();
+
+      ctx.fillStyle = mutedColor;
+      ctx.fillText(String(Math.round(ratio * maxVal)), padLeft - 6, yPos);
+    }
+
+    const metrics = [
+      { key: "present", label: "Present", color: "#10b981" },
+      { key: "late", label: "Late", color: "#f59e0b" },
+      { key: "absent", label: "Absent", color: "#ef4444" },
+      { key: "leave", label: "Leave", color: "#38bdf8" }
+    ];
+
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    let legX = padLeft;
+    for (const m of metrics) {
+      ctx.fillStyle = m.color;
+      ctx.fillRect(legX, 10, 9, 9);
+      ctx.fillStyle = textColor;
+      ctx.font = "600 10.5px Inter, Arial, sans-serif";
+      ctx.fillText(m.label, legX + 13, 14.5);
+      legX += ctx.measureText(m.label).width + 24;
+    }
+
+    const nDept = data.deptRows.length;
+    const slotW = plotW / nDept;
+    const groupW = Math.min(slotW * 0.68, 72);
+    const barW = Math.max(groupW / metrics.length, 4);
+
+    data.deptRows.forEach((dep, idx) => {
+      const centerX = padLeft + idx * slotW + slotW / 2;
+      const startX = centerX - (barW * metrics.length) / 2;
+
+      metrics.forEach((m, mIdx) => {
+        const val = dep[m.key] || 0;
+        const h = (val / maxVal) * plotH;
+        const x = startX + mIdx * barW;
+        const y = padTop + plotH - h;
+        ctx.fillStyle = m.color;
+        ctx.fillRect(x, y, Math.max(barW - 1, 2), h);
+      });
 
       ctx.fillStyle = mutedColor;
       ctx.font = "10px Inter, Arial, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "top";
-      const showEvery = nDays > 18 ? 2 : 1;
-      if (idx % showEvery === 0 || idx === nDays - 1) {
-        ctx.fillText(dayItem.shortLabel, groupCenter, padTop + plotH + 7);
-      }
+      const shortDept = dep.department.length > 13 ? dep.department.slice(0, 12) + "…" : dep.department;
+      ctx.fillText(shortDept, centerX, padTop + plotH + 7);
     });
+  }
+
+  function renderAllMonthlyCharts(data) {
+    const isPrint = document.body.classList.contains("print-active-monthly");
+    renderMonthlyTrendChart(document.getElementById("monthlyTrendCanvas"), data, isPrint);
+    renderMonthlyDonutChart(document.getElementById("monthlyDonutCanvas"), data, isPrint);
+    renderDepartmentBarChart(document.getElementById("monthlyDeptCanvas"), data, isPrint);
   }
 
   function generateMonthlyAttendanceReport() {
@@ -2417,35 +2663,95 @@
 
     const subEl = document.getElementById("monthlyReportPrintSubtitle");
     if (subEl) {
-      subEl.textContent = `174/4, Muradpur, Bandar, Narayanganj — Monthly Attendance Report (${data.filterLabel} | ${formatDateDDMMYYYY(data.fromDate)} to ${formatDateDDMMYYYY(data.toDate)})`;
+      subEl.textContent = `174/4, Muradpur, Bandar, Narayanganj — Monthly Attendance Report (${data.scopeLabel} | ${formatDateDDMMYYYY(data.fromDate)} to ${formatDateDDMMYYYY(data.toDate)})`;
     }
 
     const periodText = `${formatDateDDMMYYYY(data.fromDate)} to ${formatDateDDMMYYYY(data.toDate)}`;
+    const deptNamesList = data.deptRows.map(d => d.department).join(", ") || "N/A";
 
     let html = `
-      <p class="note">
-        <strong>Report Period:</strong> ${escapeAttr(periodText)} &nbsp;|&nbsp;
-        <strong>Category:</strong> ${escapeAttr(data.filterLabel)} &nbsp;|&nbsp;
-        <strong>Recorded Days:</strong> ${data.dayKeys.length} &nbsp;|&nbsp;
-        <strong>Generated At:</strong> ${escapeAttr(data.generatedAt)}
-      </p>
-
-      <div class="stats">
-        <div class="stat-pill">Employees / Persons: ${data.summaryRows.length}</div>
-        <div class="stat-pill">Total Present: ${data.totalPresent}</div>
-        <div class="stat-pill">Total Late: ${data.totalLate} (Considered: ${data.totalConsideredLate})</div>
-        <div class="stat-pill">Total Absent: ${data.totalAbsent} (Approved: ${data.totalApprovedAbsent})</div>
-        <div class="stat-pill">Total Leave / Holiday: ${data.totalLeave}</div>
+      <div class="monthly-banner-box">
+        <div>
+          <h3 style="margin:0; font-size:15px;">Shodesh Chemical Industries — Monthly Attendance Report</h3>
+          <p class="subtitle" style="margin-top:3px;">174/4, Muradpur, Bandar, Narayanganj &nbsp;|&nbsp; Period: <strong>${escapeAttr(periodText)}</strong> &nbsp;|&nbsp; Scope: <strong>${escapeAttr(data.scopeLabel)}</strong></p>
+        </div>
+        <img src="logo.png" alt="Shodesh Chemical Industries Logo" class="monthly-banner-logo" onerror="this.style.display='none'" />
       </div>
 
-      <div class="chart-card-box">
-        <h3 style="margin:0 0 8px;">Daily Attendance Trend Chart (${escapeAttr(periodText)})</h3>
-        <div class="chart-canvas-wrap">
-          <canvas id="monthlyTrendCanvas" class="report-chart-canvas"></canvas>
+      <div class="monthly-narrative-box">
+        <strong>Executive Report Overview &amp; Operational Notes:</strong><br/>
+        This monthly attendance report consolidates daily attendance logs across <strong>${data.dayKeys.length}</strong> recorded working day(s) from <strong>${escapeAttr(periodText)}</strong> covering <strong>${data.summaryRows.length}</strong> employee record(s) across departments (<strong>${escapeAttr(deptNamesList)}</strong>). Overall presence &amp; on-duty attendance stands at <strong>${data.attendanceRatePct}%</strong> (${data.totalPresent} Present, ${data.totalLate} Late with ${data.totalConsideredLate} HR/Chairman-considered, ${data.totalAbsent} Absent with ${data.totalApprovedAbsent} approved, and ${data.totalLeave} Leave/Holiday entries). All figures are compiled from verified plant &amp; office records and generated on <strong>${escapeAttr(data.generatedAt)}</strong>.
+      </div>
+
+      <div class="stats">
+        <div class="stat-pill">Recorded Days: ${data.dayKeys.length}</div>
+        <div class="stat-pill">Employees: ${data.summaryRows.length}</div>
+        <div class="stat-pill">Attendance Rate: ${data.attendanceRatePct}%</div>
+        <div class="stat-pill">Present: ${data.totalPresent}</div>
+        <div class="stat-pill">Late: ${data.totalLate} (Considered: ${data.totalConsideredLate})</div>
+        <div class="stat-pill">Absent: ${data.totalAbsent} (Approved: ${data.totalApprovedAbsent})</div>
+        <div class="stat-pill">Leave / HD: ${data.totalLeave}</div>
+      </div>
+
+      <div class="charts-grid-2">
+        <div class="chart-card-box" style="margin:0;">
+          <h3 style="margin:0 0 8px;">1. Daily Attendance Trend Graph</h3>
+          <div class="chart-canvas-wrap">
+            <canvas id="monthlyTrendCanvas" class="report-chart-canvas"></canvas>
+          </div>
+        </div>
+        <div class="chart-card-box" style="margin:0;">
+          <h3 style="margin:0 0 8px;">2. Overall Attendance Share (Donut Chart)</h3>
+          <div class="chart-canvas-wrap">
+            <canvas id="monthlyDonutCanvas" class="report-chart-canvas"></canvas>
+          </div>
         </div>
       </div>
 
-      <h3>Monthly Employee Attendance Summary Table</h3>
+      <div class="chart-card-box">
+        <h3 style="margin:0 0 8px;">3. Department-Wise Attendance Comparison</h3>
+        <div class="chart-canvas-wrap">
+          <canvas id="monthlyDeptCanvas" class="report-chart-canvas"></canvas>
+        </div>
+      </div>
+
+      <h3>Department-Wise Attendance Breakdown</h3>
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>SL</th>
+              <th>Department</th>
+              <th>Present</th>
+              <th>Late</th>
+              <th>Absent</th>
+              <th>Leave / HD</th>
+              <th>Total Entries</th>
+            </tr>
+          </thead>
+          <tbody>
+    `;
+
+    data.deptRows.forEach((dep, idx) => {
+      html += `
+        <tr>
+          <td>${idx + 1}</td>
+          <td><strong>${escapeAttr(dep.department)}</strong></td>
+          <td>${dep.present}</td>
+          <td><span class="${dep.late > 0 ? "status-text status-text-late" : ""}">${dep.late}</span></td>
+          <td><span class="${dep.absent > 0 ? "status-text status-text-absent" : ""}">${dep.absent}</span></td>
+          <td>${dep.leave}</td>
+          <td>${dep.totalEntries}</td>
+        </tr>
+      `;
+    });
+
+    html += `
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Employee-Wise Monthly Attendance Summary</h3>
       <div class="table-responsive">
         <table>
           <thead>
@@ -2453,7 +2759,6 @@
               <th>SL</th>
               <th class="col-id">ID</th>
               <th>Name</th>
-              <th>Category</th>
               <th>Designation</th>
               <th>Department</th>
               <th>Days</th>
@@ -2474,7 +2779,6 @@
           <td>${idx + 1}</td>
           <td class="col-id">${escapeAttr(p.id)}</td>
           <td>${escapeAttr(p.name)}</td>
-          <td>${escapeAttr(p.category)}</td>
           <td>${escapeAttr(p.designation)}</td>
           <td>${escapeAttr(p.department)}</td>
           <td>${p.recordedDays}</td>
@@ -2511,7 +2815,7 @@
     `;
 
     wrap.innerHTML = html;
-    renderMonthlyAttendanceChart("monthlyTrendCanvas", data);
+    renderAllMonthlyCharts(data);
   }
 
   function downloadMonthlyReportExcel() {
@@ -2525,7 +2829,6 @@
       SL: i + 1,
       ID: p.id,
       Name: p.name,
-      Category: p.category,
       Designation: p.designation,
       Department: p.department,
       "Recorded Days": p.recordedDays,
@@ -2551,6 +2854,30 @@
     downloadExcel(rows, `Monthly_Attendance_Report_${data.fromDate}_to_${data.toDate}.xlsx`);
   }
 
+  function buildWhiteChartImageForPDF(renderFn, data, widthPx = 760, heightPx = 220) {
+    try {
+      const tempCanvas = document.createElement("canvas");
+      tempCanvas.width = widthPx;
+      tempCanvas.height = heightPx;
+      const ctx = tempCanvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, widthPx, heightPx);
+
+      // Temporarily draw on offscreen canvas using white mode colors
+      const offCanvas = document.createElement("canvas");
+      offCanvas.style.width = `${widthPx}px`;
+      offCanvas.style.height = `${heightPx}px`;
+      offCanvas.parentElement = null;
+      document.body.appendChild(offCanvas);
+      renderFn(offCanvas, data, true);
+      const dataUrl = offCanvas.toDataURL("image/png");
+      document.body.removeChild(offCanvas);
+      return dataUrl;
+    } catch (e) {
+      return null;
+    }
+  }
+
   async function downloadMonthlyReportPDF() {
     const data = lastGeneratedMonthlyReport || buildMonthlyReportData();
     if (data.error || !data.summaryRows.length) {
@@ -2567,6 +2894,7 @@
     const pageHeight = doc.internal.pageSize.getHeight();
     const leftMargin = 12;
     const rightMargin = 12;
+    const contentW = pageWidth - leftMargin - rightMargin;
 
     doc.setFont("helvetica", "bold");
     doc.setFontSize(13);
@@ -2582,7 +2910,7 @@
     doc.setFontSize(9.5);
     doc.setTextColor(30, 58, 138);
     doc.text(
-      `Monthly Attendance Report (${data.filterLabel}) — ${formatDateDDMMYYYY(data.fromDate)} to ${formatDateDDMMYYYY(data.toDate)}`,
+      `Monthly Attendance Report (${data.scopeLabel}) — ${formatDateDDMMYYYY(data.fromDate)} to ${formatDateDDMMYYYY(data.toDate)}`,
       leftMargin,
       22.8
     );
@@ -2595,12 +2923,89 @@
       doc.addImage(logoInfo.dataUrl, "PNG", pageWidth - rightMargin - drawW, 10.5, drawW, drawH);
     }
 
+    // Executive overview narrative in PDF
+    const overviewText = `Overview: Consolidated ${data.dayKeys.length} recorded day(s) for ${data.summaryRows.length} employee record(s) (${data.attendanceRatePct}% present+late rate). Total Present: ${data.totalPresent}, Late: ${data.totalLate} (Considered: ${data.totalConsideredLate}), Absent: ${data.totalAbsent} (Approved: ${data.totalApprovedAbsent}), Leave/HD: ${data.totalLeave}.`;
+    doc.setFont("arial", "normal");
+    doc.setFontSize(7.8);
+    doc.setTextColor(30, 41, 59);
+    const wrappedOverview = doc.splitTextToSize(overviewText, contentW);
+    doc.text(wrappedOverview, leftMargin, 28.0);
+
+    let curY = 28.0 + wrappedOverview.length * 3.6 + 2.0;
+
+    // Embed Trend & Donut Charts side-by-side
+    const trendImg = buildWhiteChartImageForPDF(renderMonthlyTrendChart, data, 540, 200);
+    const donutImg = buildWhiteChartImageForPDF(renderMonthlyDonutChart, data, 460, 200);
+    const halfW = (contentW - 4) / 2;
+    const chartH = 38;
+
+    if (trendImg) {
+      doc.setFont("arial", "bold");
+      doc.setFontSize(7.5);
+      doc.setTextColor(15, 23, 42);
+      doc.text("Daily Attendance Trend", leftMargin, curY);
+      doc.addImage(trendImg, "PNG", leftMargin, curY + 1.5, halfW, chartH);
+    }
+    if (donutImg) {
+      doc.setFont("arial", "bold");
+      doc.setFontSize(7.5);
+      doc.setTextColor(15, 23, 42);
+      doc.text("Attendance Distribution", leftMargin + halfW + 4, curY);
+      doc.addImage(donutImg, "PNG", leftMargin + halfW + 4, curY + 1.5, halfW, chartH);
+    }
+    curY += chartH + 5.5;
+
+    // Department Bar Chart
+    const deptImg = buildWhiteChartImageForPDF(renderDepartmentBarChart, data, 780, 195);
+    if (deptImg) {
+      if (curY + 42 > pageHeight - 36) { doc.addPage("a4", "portrait"); curY = 18; }
+      doc.setFont("arial", "bold");
+      doc.setFontSize(7.5);
+      doc.setTextColor(15, 23, 42);
+      doc.text("Department-Wise Attendance Comparison", leftMargin, curY);
+      doc.addImage(deptImg, "PNG", leftMargin, curY + 1.5, contentW, 36);
+      curY += 40.5;
+    }
+
+    // Department Table
+    doc.setFont("arial", "bold");
+    doc.setFontSize(8.0);
+    doc.setTextColor(15, 23, 42);
+    doc.text("Department-Wise Summary", leftMargin, curY);
+    curY += 2.0;
+
+    doc.autoTable({
+      startY: curY,
+      head: [["SL", "Department", "Present", "Late", "Absent", "Leave / HD", "Total Entries"]],
+      body: data.deptRows.map((dep, i) => [
+        String(i + 1),
+        dep.department,
+        String(dep.present),
+        String(dep.late),
+        String(dep.absent),
+        String(dep.leave),
+        String(dep.totalEntries)
+      ]),
+      styles: { font: "helvetica", fontSize: 7.0, cellPadding: 1.05, fillColor: [255, 255, 255], textColor: [15, 23, 42], lineWidth: 0 },
+      headStyles: { font: "helvetica", fillColor: [219, 228, 240], textColor: [15, 23, 42], fontStyle: "bold" },
+      alternateRowStyles: { fillColor: [244, 247, 251] },
+      margin: { left: leftMargin, right: rightMargin, top: 18, bottom: 36 }
+    });
+
+    let afterDeptY = (doc.lastAutoTable && doc.lastAutoTable.finalY) ? doc.lastAutoTable.finalY + 5 : curY + 15;
+    if (afterDeptY > pageHeight - 44) { doc.addPage("a4", "portrait"); afterDeptY = 18; }
+
+    doc.setFont("arial", "bold");
+    doc.setFontSize(8.0);
+    doc.setTextColor(15, 23, 42);
+    doc.text("Employee-Wise Monthly Attendance Summary", leftMargin, afterDeptY);
+
     const bodyRows = data.summaryRows.map((p, i) => [
       String(i + 1),
       p.id,
       p.name,
-      p.category,
       p.designation,
+      p.department,
       String(p.recordedDays),
       String(p.present),
       String(p.late),
@@ -2611,10 +3016,10 @@
     ]);
 
     doc.autoTable({
-      startY: 27.5,
-      head: [["SL", "ID", "Name", "Category", "Designation", "Days", "Present", "Late", "Cons. Late", "Absent", "Appr. Absent", "Leave/HD"]],
+      startY: afterDeptY + 2.0,
+      head: [["SL", "ID", "Name", "Designation", "Department", "Days", "Present", "Late", "Cons. Late", "Absent", "Appr. Absent", "Leave/HD"]],
       body: bodyRows,
-      styles: { font: "helvetica", fontSize: 7.0, cellPadding: 1.1, fillColor: [255, 255, 255], textColor: [15, 23, 42], lineWidth: 0 },
+      styles: { font: "helvetica", fontSize: 7.0, cellPadding: 1.05, fillColor: [255, 255, 255], textColor: [15, 23, 42], lineWidth: 0 },
       headStyles: { font: "helvetica", fillColor: [219, 228, 240], textColor: [15, 23, 42], fontStyle: "bold" },
       alternateRowStyles: { fillColor: [244, 247, 251] },
       columnStyles: { 1: { cellWidth: "wrap" } },
@@ -2636,7 +3041,7 @@
       margin: { left: leftMargin, right: rightMargin, top: 18, bottom: 36 }
     });
 
-    const summaryLine = `Persons: ${data.summaryRows.length}   |   Present: ${data.totalPresent}   |   Late: ${data.totalLate} (Considered: ${data.totalConsideredLate})   |   Absent: ${data.totalAbsent} (Approved: ${data.totalApprovedAbsent})   |   Leave/HD: ${data.totalLeave}`;
+    const summaryLine = `Present: ${data.totalPresent}   |   Late: ${data.totalLate}   |   Absent: ${data.totalAbsent}   |   Leave: ${data.totalLeave}`;
     let afterY = (doc.lastAutoTable && doc.lastAutoTable.finalY) ? doc.lastAutoTable.finalY + 5 : 42;
     if (afterY > pageHeight - 36) { doc.addPage("a4", "portrait"); afterY = 18; }
     drawInlineSummaryLineInPDF(doc, summaryLine, pageWidth, leftMargin, rightMargin, afterY);
@@ -4701,278 +5106,275 @@
     const labourExport = currentLabour.map((r, i) => ({
       SL: i + 1, ID: r.ID, Name: r.Name, Designation: r.Designation, Department: r.Department, "In Time": r.In_Time, Status: r.Status
     }));
-    downloadExcel(staffExport, `Staff_Attendance_${dateStr}.xlsx`);
-    setTimeout(() => downloadExcel(labourExport, `Daily_Labour_Attendance_${dateStr}.xlsx`), 300);
-    document.getElementById("saveMsg").textContent = `Saved for ${dateStr} & downloaded both Excel files.`;
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(staffExport), "Office_Staff");
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(labourExport), "Daily_Labour");
+    XLSX.writeFile(wb, `Attendance_Report_${dateStr}.xlsx`);
   }
 
   function loadLogoDataUrl() {
     return new Promise((resolve) => {
       const img = new Image();
-      img.crossOrigin = "anonymous";
       img.onload = () => {
         try {
           const canvas = document.createElement("canvas");
-          canvas.width = img.naturalWidth || 120;
-          canvas.height = img.naturalHeight || 120;
+          canvas.width = img.naturalWidth || img.width || 120;
+          canvas.height = img.naturalHeight || img.height || 120;
           const ctx = canvas.getContext("2d");
           ctx.drawImage(img, 0, 0);
           resolve({ dataUrl: canvas.toDataURL("image/png"), width: canvas.width, height: canvas.height });
-        } catch (err) { resolve(null); }
+        } catch (e) { resolve(null); }
       };
       img.onerror = () => resolve(null);
-      img.src = "logo.png?t=" + Date.now();
+      img.src = "logo.png";
     });
   }
 
-  function formatPrintTimestamp(now) {
-    const pad = (n) => String(n).padStart(2, "0");
-    const dd = pad(now.getDate()), mm = pad(now.getMonth() + 1), yyyy = now.getFullYear();
-    let hours = now.getHours();
+  function formatPrintTimestamp(d) {
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const dd = String(d.getDate()).padStart(2, "0");
+    const mmm = months[d.getMonth()];
+    const yyyy = d.getFullYear();
+    let hours = d.getHours();
+    const mins = String(d.getMinutes()).padStart(2, "0");
     const ampm = hours >= 12 ? "PM" : "AM";
     hours = hours % 12;
     if (hours === 0) hours = 12;
-    return `${dd}.${mm}.${yyyy} ${pad(hours)}:${pad(now.getMinutes())}:${pad(now.getSeconds())} ${ampm}`;
+    return `${dd} ${mmm}, ${yyyy} at ${hours}:${mins} ${ampm}`;
   }
 
-  function drawInlineSummaryLineInPDF(doc, summaryText, pageWidth, leftMargin, rightMargin, yTop) {
-    doc.setDrawColor(203, 213, 225);
-    doc.setLineWidth(0.3);
-    doc.line(leftMargin, yTop - 2.4, pageWidth - rightMargin, yTop - 2.4);
+  function drawInlineSummaryLineInPDF(doc, summaryText, pageWidth, leftMargin, rightMargin, yPos) {
+    const boxWidth = pageWidth - leftMargin - rightMargin;
+    doc.setFillColor(241, 245, 249);
+    doc.rect(leftMargin, yPos - 3.6, boxWidth, 5.8, "F");
+    doc.setDrawColor(30, 58, 138);
+    doc.setLineWidth(0.7);
+    doc.line(leftMargin, yPos - 3.6, leftMargin, yPos + 2.2);
     doc.setFont("arial", "bold");
-    doc.setFontSize(7.8);
+    doc.setFontSize(7.6);
     doc.setTextColor(15, 23, 42);
-    doc.text(summaryText, leftMargin, yTop + 1.2);
-  }
-
-  function drawSinglePageReport(doc, dateStr, subTitle, headRow, bodyRows, pageNumber, totalPages, printedAtText, isLabourPage, logoInfo, summaryText, statusColIdx = -1, idColIdx = 1) {
-    if (isLabourPage) doc.addPage("a4", "portrait");
-
-    const pageWidth = doc.internal.pageSize.getWidth();
-    const pageHeight = doc.internal.pageSize.getHeight();
-    const leftMargin = 12, rightMargin = 12;
-    const headerTopY = 10.5, subTitleY = 26.5;
-    const headerSpanHeight = subTitleY - headerTopY + 1.2;
-
-    doc.setFont("helvetica", "bold"); doc.setFontSize(13); doc.setTextColor(15, 23, 42);
-    doc.text("Shodesh Chemical Industries", leftMargin, 14.3);
-
-    doc.setFont("arial", "normal"); doc.setFontSize(8.4); doc.setTextColor(71, 85, 105);
-    doc.text("174/4, Muradpur, Bandar, Narayanganj", leftMargin, 18.4);
-
-    const dateLabelPrefix = "Date of attendance (DD.MM.YYYY) ";
-    const formattedDateText = formatDateDDMMYYYY(dateStr);
-    doc.text(dateLabelPrefix, leftMargin, 22.3);
-    const prefixWidth = doc.getTextWidth(dateLabelPrefix);
-
-    doc.setFont("arial", "bold"); doc.setTextColor(15, 23, 42);
-    doc.text(formattedDateText, leftMargin + prefixWidth, 22.3);
-
-    doc.setFont("arial", "bold"); doc.setFontSize(9.6); doc.setTextColor(30, 58, 138);
-    doc.text(subTitle, leftMargin, subTitleY);
-
-    if (logoInfo && logoInfo.dataUrl) {
-      const boxMaxH = headerSpanHeight, boxMaxW = 36;
-      const ratio = logoInfo.width / logoInfo.height;
-      let drawH = boxMaxH, drawW = drawH * ratio;
-      if (drawW > boxMaxW) { drawW = boxMaxW; drawH = drawW / ratio; }
-      const logoX = pageWidth - rightMargin - drawW;
-      const logoY = headerTopY + (headerSpanHeight - drawH) / 2;
-      doc.addImage(logoInfo.dataUrl, "PNG", logoX, logoY, drawW, drawH);
-    }
-
-    const fontSize = isLabourPage ? 6.6 : 6.7;
-    const cellPad = isLabourPage ? 0.92 : 0.88;
-    const bottomMargin = 34.5;
-
-    const colStyles = {};
-    if (idColIdx >= 0) {
-      colStyles[idColIdx] = { cellWidth: "wrap" };
-    }
-
-    doc.autoTable({
-      startY: 28.8,
-      head: [headRow],
-      body: bodyRows,
-      rowPageBreak: "avoid",
-      pageBreak: "avoid",
-      styles: { font: "helvetica", fontSize, cellPadding: cellPad, fillColor: [255, 255, 255], textColor: [15, 23, 42], lineWidth: 0, overflow: "ellipsize" },
-      headStyles: { font: "helvetica", fillColor: [219, 228, 240], textColor: [15, 23, 42], fontStyle: "bold", cellPadding: cellPad + 0.15 },
-      alternateRowStyles: { fillColor: [244, 247, 251] },
-      columnStyles: colStyles,
-      didParseCell: function (hookData) {
-        if (statusColIdx >= 0 && hookData.section === "body" && hookData.column.index === statusColIdx) {
-          const val = norm(hookData.cell.raw || "");
-          if (val === "absent") {
-            hookData.cell.styles.textColor = [220, 38, 38];
-            hookData.cell.styles.fontStyle = "bold";
-          } else if (val === "late") {
-            hookData.cell.styles.textColor = [180, 83, 9];
-            hookData.cell.styles.fontStyle = "bold";
-          }
-        }
-      },
-      margin: { left: leftMargin, right: rightMargin, top: 28.8, bottom: bottomMargin }
-    });
-
-    const nameText = "Md. Ibrahim Hossain";
-    const footerBottomAnchor = pageHeight - 13.5;
-
-    if (summaryText) {
-      const tableEndY = (doc.lastAutoTable && doc.lastAutoTable.finalY) ? doc.lastAutoTable.finalY + 4.4 : pageHeight - 31.0;
-      const maxLineTop = footerBottomAnchor - 18.2;
-      drawInlineSummaryLineInPDF(doc, summaryText, pageWidth, leftMargin, rightMargin, Math.min(tableEndY, maxLineTop));
-    }
-
-    doc.setFont("arial", "normal"); doc.setFontSize(8.0); doc.setTextColor(71, 85, 105);
-    doc.text("Prepared by", leftMargin, footerBottomAnchor - 13.5);
-    doc.setFont("arial", "bold"); doc.setFontSize(8.6); doc.setTextColor(15, 23, 42);
-    doc.text(nameText, leftMargin, footerBottomAnchor - 9.4);
-
-    const nameWidth = doc.getTextWidth(nameText);
-    doc.setDrawColor(71, 85, 105); doc.setLineWidth(0.4);
-    doc.line(leftMargin, footerBottomAnchor - 7.6, leftMargin + nameWidth + 5, footerBottomAnchor - 7.6);
-
-    doc.setFont("arial", "normal"); doc.setFontSize(8.0); doc.setTextColor(30, 58, 138);
-    doc.text("Responsible Laboratory Chemist", leftMargin, footerBottomAnchor - 3.8);
-    doc.setFont("arial", "italic"); doc.setFontSize(7.2); doc.setTextColor(71, 85, 105);
-    doc.text("This document has been produced electronically and is valid without a signature.", leftMargin, footerBottomAnchor + 0.4);
-
-    doc.setFont("arial", "normal"); doc.setFontSize(7.0); doc.setTextColor(30, 41, 59);
-    doc.text(`Printed: ${printedAtText}`, leftMargin, pageHeight - 7.2);
-    doc.text(`Page ${pageNumber} of ${totalPages}`, pageWidth - rightMargin, pageHeight - 7.2, { align: "right" });
+    doc.text(summaryText, leftMargin + 3.2, yPos + 0.3);
   }
 
   async function saveAndDownloadPDF() {
     const dateStr = saveDailyData();
     const logoInfo = await loadLogoDataUrl();
     const printedAtText = formatPrintTimestamp(new Date());
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
+    const leftMargin = 12, rightMargin = 12;
     const staffCounts = getStaffCounts(currentStaff);
     const labourPresentCount = getLabourPresentCount(currentLabour);
-    const { jsPDF } = window.jspdf;
-    const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
 
-    const staffHead = ["SL", "ID", "Name", "Designation", "Department", "In Time", "Late Time", "Status", "Remarks"];
+    function drawCompanyHeader(sectionTitle) {
+      doc.setFont("helvetica", "bold"); doc.setFontSize(13); doc.setTextColor(15, 23, 42);
+      doc.text("Shodesh Chemical Industries", leftMargin, 14.3);
+      doc.setFont("arial", "normal"); doc.setFontSize(8.4); doc.setTextColor(71, 85, 105);
+      doc.text("174/4, Muradpur, Bandar, Narayanganj", leftMargin, 18.4);
+      doc.setFont("arial", "bold"); doc.setFontSize(9.5); doc.setTextColor(30, 58, 138);
+      doc.text(`${sectionTitle} — Report Date: ${formatDateDDMMYYYY(dateStr)}`, leftMargin, 22.8);
+      if (logoInfo && logoInfo.dataUrl) {
+        const boxMaxH = 15, boxMaxW = 34;
+        const ratio = logoInfo.width / logoInfo.height;
+        let drawH = boxMaxH, drawW = drawH * ratio;
+        if (drawW > boxMaxW) { drawW = boxMaxW; drawH = drawW / ratio; }
+        doc.addImage(logoInfo.dataUrl, "PNG", pageWidth - rightMargin - drawW, 10.5, drawW, drawH);
+      }
+    }
+
+    drawCompanyHeader("Office Staff Attendance List");
     const staffBody = currentStaff.map((r, i) => {
-      const remBase = (r.Status === "absent" || r.Status === "late") ? (r.Remarks || "") : "";
-      let tag = "";
-      if (r.Status === "late" && r.Late_Considered) tag = "[Considered]";
-      else if (r.Status === "absent" && r.Absent_Approved) tag = "[Approved]";
-      const remWithTag = tag ? (remBase ? `${remBase} ${tag}` : tag) : remBase;
-      return [String(i + 1), r.ID, r.Name, r.Designation, r.Department, r.In_Time, r.Late_Time, r.Status, remWithTag];
+      const appTag = r.Status === "late" && r.Late_Considered ? " [Considered]" : (r.Status === "absent" && r.Absent_Approved ? " [Approved]" : "");
+      return [
+        String(i + 1), r.ID, r.Name, r.Designation, r.Department, r.In_Time, r.Late_Time, `${r.Status}${appTag}`,
+        (r.Status === "absent" || r.Status === "late") ? (r.Remarks || "") : ""
+      ];
     });
 
-    const labourHead = ["SL", "ID", "Name", "Designation", "Department", "In Time", "Status"];
-    const labourBody = currentLabour.map((r, i) => [String(i + 1), r.ID, r.Name, r.Designation, r.Department, r.In_Time, r.Status]);
+    doc.autoTable({
+      startY: 27.5,
+      head: [["SL", "ID", "Name", "Designation", "Department", "In Time", "Late Time", "Status", "Remarks"]],
+      body: staffBody,
+      styles: { font: "helvetica", fontSize: 7.4, cellPadding: 1.2, fillColor: [255, 255, 255], textColor: [15, 23, 42], lineWidth: 0 },
+      headStyles: { font: "helvetica", fillColor: [219, 228, 240], textColor: [15, 23, 42], fontStyle: "bold" },
+      alternateRowStyles: { fillColor: [244, 247, 251] },
+      columnStyles: { 1: { cellWidth: "wrap" } },
+      didParseCell: function (hookData) {
+        if (hookData.section === "body" && hookData.column.index === 7) {
+          const rawSt = String(hookData.cell.raw || "");
+          const baseSt = norm(rawSt.replace(/\[[^\]]+\]/g, "").trim());
+          if (baseSt === "absent") { hookData.cell.styles.textColor = [220, 38, 38]; hookData.cell.styles.fontStyle = "bold"; }
+          else if (baseSt === "late") { hookData.cell.styles.textColor = [180, 83, 9]; hookData.cell.styles.fontStyle = "bold"; }
+        }
+      },
+      margin: { left: leftMargin, right: rightMargin, top: 18, bottom: 34 }
+    });
 
-    const staffSummaryLine = `Staff Summary:  Present: ${staffCounts.present}   |   Absent: ${staffCounts.absent} (Approved: ${staffCounts.approvedAbsent})   |   Casual Leave (Leave): ${staffCounts.casualLeave}   |   Late: ${staffCounts.late} (Considered: ${staffCounts.consideredLate})`;
-    const labourSummaryLine = `Labour Summary:  Present: ${labourPresentCount}`;
+    const staffSummaryText = `Office Staff:   Total: ${currentStaff.length}   |   Present: ${staffCounts.present}   |   Absent: ${staffCounts.absent} (Approved: ${staffCounts.approvedAbsent})   |   Casual Leave: ${staffCounts.casualLeave}   |   Late: ${staffCounts.late} (Considered: ${staffCounts.consideredLate})`;
+    let afterStaffY = (doc.lastAutoTable && doc.lastAutoTable.finalY) ? doc.lastAutoTable.finalY + 5 : 40;
+    if (afterStaffY > pageHeight - 34) { doc.addPage("a4", "portrait"); afterStaffY = 18; }
+    drawInlineSummaryLineInPDF(doc, staffSummaryText, pageWidth, leftMargin, rightMargin, afterStaffY);
 
-    drawSinglePageReport(doc, dateStr, "Office Staff Attendance List", staffHead, staffBody, 1, 2, printedAtText, false, logoInfo, staffSummaryLine, 7, 1);
-    drawSinglePageReport(doc, dateStr, "Daily Labour Attendance List", labourHead, labourBody, 2, 2, printedAtText, true, logoInfo, labourSummaryLine, 6, 1);
+    doc.addPage("a4", "portrait");
+    drawCompanyHeader("Daily Labour Attendance List (Present & Late Only)");
+
+    const labourBody = currentLabour.map((r, i) => {
+      const appTag = r.Status === "late" && r.Late_Considered ? " [Considered]" : "";
+      return [String(i + 1), r.ID, r.Name, r.Designation, r.Department, r.In_Time, `${r.Status}${appTag}`];
+    });
+
+    doc.autoTable({
+      startY: 27.5,
+      head: [["SL", "ID", "Name", "Designation", "Department", "In Time", "Status"]],
+      body: labourBody.length ? labourBody : [["—", "—", "No Present/Late Daily Labour records", "", "", "", ""]],
+      styles: { font: "helvetica", fontSize: 7.4, cellPadding: 1.2, fillColor: [255, 255, 255], textColor: [15, 23, 42], lineWidth: 0 },
+      headStyles: { font: "helvetica", fillColor: [219, 228, 240], textColor: [15, 23, 42], fontStyle: "bold" },
+      alternateRowStyles: { fillColor: [244, 247, 251] },
+      columnStyles: { 1: { cellWidth: "wrap" } },
+      didParseCell: function (hookData) {
+        if (hookData.section === "body" && hookData.column.index === 6) {
+          const baseSt = norm(String(hookData.cell.raw || "").replace(/\[[^\]]+\]/g, "").trim());
+          if (baseSt === "late") { hookData.cell.styles.textColor = [180, 83, 9]; hookData.cell.styles.fontStyle = "bold"; }
+        }
+      },
+      margin: { left: leftMargin, right: rightMargin, top: 18, bottom: 34 }
+    });
+
+    const labourSummaryText = `Daily Labour:   Included: ${currentLabour.length}   |   Present: ${labourPresentCount}   |   Late: ${currentLabour.filter(r => r.Status === "late").length}`;
+    let afterLabourY = (doc.lastAutoTable && doc.lastAutoTable.finalY) ? doc.lastAutoTable.finalY + 5 : 40;
+    if (afterLabourY > pageHeight - 34) { doc.addPage("a4", "portrait"); afterLabourY = 18; }
+    drawInlineSummaryLineInPDF(doc, labourSummaryText, pageWidth, leftMargin, rightMargin, afterLabourY);
+
+    const totalPages = doc.internal.getNumberOfPages();
+    const nameText = "Md. Ibrahim Hossain";
+    for (let p = 1; p <= totalPages; p++) {
+      doc.setPage(p);
+      const footerBottomAnchor = pageHeight - 13.5;
+      if (p === totalPages) {
+        doc.setFont("arial", "normal"); doc.setFontSize(8.0); doc.setTextColor(71, 85, 105);
+        doc.text("Prepared by", leftMargin, footerBottomAnchor - 13.5);
+        doc.setFont("arial", "bold"); doc.setFontSize(8.6); doc.setTextColor(15, 23, 42);
+        doc.text(nameText, leftMargin, footerBottomAnchor - 9.4);
+        const nameWidth = doc.getTextWidth(nameText);
+        doc.setDrawColor(71, 85, 105); doc.setLineWidth(0.4);
+        doc.line(leftMargin, footerBottomAnchor - 7.6, leftMargin + nameWidth + 5, footerBottomAnchor - 7.6);
+        doc.setFont("arial", "normal"); doc.setFontSize(8.0); doc.setTextColor(30, 58, 138);
+        doc.text("Responsible Laboratory Chemist", leftMargin, footerBottomAnchor - 3.8);
+        doc.setFont("arial", "italic"); doc.setFontSize(7.2); doc.setTextColor(71, 85, 105);
+        doc.text("This document has been produced electronically and is valid without a signature.", leftMargin, footerBottomAnchor + 0.4);
+      }
+      doc.setFont("arial", "normal"); doc.setFontSize(7.0); doc.setTextColor(30, 41, 59);
+      doc.text(`Printed: ${printedAtText}`, leftMargin, pageHeight - 7.2);
+      doc.text(`Page ${p} of ${totalPages}`, pageWidth - rightMargin, pageHeight - 7.2, { align: "right" });
+    }
 
     doc.save(`Attendance_Report_${dateStr}.pdf`);
-    document.getElementById("saveMsg").textContent = `Saved for ${dateStr} & downloaded 2-page A4 PDF report.`;
   }
 
-  function populateMonthDropdown(dates) {
-    const months = [...new Set(dates.map(d => d.slice(0, 7)))].sort().reverse();
+  function populateMonthDropdown(dateKeys) {
+    const months = [...new Set(dateKeys.map(d => d.slice(0, 7)))].sort().reverse();
     const sel = document.getElementById("monthSelect");
-    const currentVal = sel.value;
     const currentMonth = getCurrentMonthISO();
     if (!months.length) {
-      sel.innerHTML = `<option value="${currentMonth}">${currentMonth}</option>`;
+      sel.innerHTML = `<option value="${currentMonth}">${currentMonth} (No saved data yet)</option>`;
       return;
     }
     sel.innerHTML = months.map(m => `<option value="${m}">${m}</option>`).join("");
-    if (months.includes(currentVal)) sel.value = currentVal;
   }
 
   function renderMonthly() {
     const month = document.getElementById("monthSelect").value;
     const allSaved = JSON.parse(localStorage.getItem("attendance_records_v1") || "{}");
-    const dayKeys = Object.keys(allSaved).filter(d => d.startsWith(month)).sort();
+    const days = Object.keys(allSaved).filter(d => d.startsWith(month)).sort();
 
-    if (!dayKeys.length) {
-      document.getElementById("monthlyWrap").innerHTML = `<p class="note">No saved daily records found for ${month} yet.</p>`;
+    if (!days.length) {
+      document.getElementById("monthlyWrap").innerHTML = `<p class="note">No saved daily records for ${month}.</p>`;
       return;
     }
 
-    const staffSummary = {};
-    const labourDays = {};
-
-    for (const d of dayKeys) {
+    const summaryMap = {};
+    for (const d of days) {
       const rec = allSaved[d];
       for (const s of (rec.staff || [])) {
-        if (!staffSummary[s.ID]) staffSummary[s.ID] = { ID: s.ID, Name: s.Name, Designation: s.Designation, Present: 0, Late: 0, ConsideredLate: 0, Absent: 0, ApprovedAbsent: 0, Casual: 0 };
-        if (s.Status === "present") staffSummary[s.ID].Present++;
-        else if (s.Status === "late") {
-          staffSummary[s.ID].Late++;
-          if (s.Late_Considered) staffSummary[s.ID].ConsideredLate++;
-        } else if (s.Status === "absent") {
-          staffSummary[s.ID].Absent++;
-          if (s.Absent_Approved) staffSummary[s.ID].ApprovedAbsent++;
-        } else if (s.Status.includes("casual") || s.Status.includes("leave")) staffSummary[s.ID].Casual++;
-      }
-      for (const l of (rec.labour || [])) {
-        if (!labourDays[l.ID]) labourDays[l.ID] = { ID: l.ID, Name: l.Name, WorkingDays: 0 };
-        if (l.Status === "present" || l.Status === "late") labourDays[l.ID].WorkingDays++;
+        const cleanS = sanitizeRowAttendanceConsistency(s);
+        const key = `${cleanS.ID}_${cleanS.Name}`;
+        if (!summaryMap[key]) {
+          summaryMap[key] = {
+            id: cleanS.ID,
+            name: cleanS.Name,
+            designation: cleanS.Designation,
+            department: cleanS.Department || "N/A",
+            present: 0,
+            absent: 0,
+            casualLeave: 0,
+            late: 0
+          };
+        }
+        if (cleanS.Status === "present") summaryMap[key].present++;
+        else if (cleanS.Status === "absent") summaryMap[key].absent++;
+        else if (cleanS.Status.includes("casual") || cleanS.Status.includes("leave")) summaryMap[key].casualLeave++;
+        else if (cleanS.Status === "late") summaryMap[key].late++;
       }
     }
 
-    let html = `<p class="note">Saved days in ${month}: <strong>${dayKeys.length}</strong> (${dayKeys.join(", ")})</p>`;
-    html += `<h3>Staff Monthly Summary</h3><div class="table-responsive"><table><thead><tr><th>SL</th><th class="col-id">ID</th><th>Name</th><th>Designation</th><th>Present</th><th>Late</th><th>Considered Late</th><th>Absent</th><th>Approved Absent</th><th>Casual</th></tr></thead><tbody>`;
-    Object.values(staffSummary).forEach((x, i) => {
-      html += `<tr><td>${i + 1}</td><td class="col-id">${x.ID}</td><td>${x.Name}</td><td>${x.Designation}</td><td>${x.Present}</td><td>${x.Late}</td><td>${x.ConsideredLate}</td><td>${x.Absent}</td><td>${x.ApprovedAbsent}</td><td>${x.Casual}</td></tr>`;
+    const rows = Object.values(summaryMap);
+    let html = `
+      <p class="note"><strong>Month:</strong> ${month} | <strong>Recorded Days:</strong> ${days.length} (${days.map(formatDateDDMMYYYY).join(", ")})</p>
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr><th>SL</th><th class="col-id">ID</th><th>Name</th><th>Designation</th><th>Department</th><th>Present</th><th>Absent</th><th>Casual Leave</th><th>Late</th></tr>
+          </thead>
+          <tbody>
+    `;
+    rows.forEach((r, i) => {
+      html += `
+        <tr>
+          <td>${i + 1}</td><td class="col-id">${r.id}</td><td>${r.name}</td><td>${r.designation}</td><td>${r.department}</td>
+          <td>${r.present}</td><td>${r.absent}</td><td>${r.casualLeave}</td><td>${r.late}</td>
+        </tr>
+      `;
     });
     html += `</tbody></table></div>`;
-
-    html += `<h3>Daily Labour Monthly Working Days</h3><div class="table-responsive"><table><thead><tr><th>SL</th><th class="col-id">ID</th><th>Name</th><th>Total Working Days (Present+Late)</th></tr></thead><tbody>`;
-    Object.values(labourDays).forEach((x, i) => {
-      html += `<tr><td>${i + 1}</td><td class="col-id">${x.ID}</td><td>${x.Name}</td><td>${x.WorkingDays}</td></tr>`;
-    });
-    html += `</tbody></table></div>`;
-
     document.getElementById("monthlyWrap").innerHTML = html;
   }
 
   function clearSavedData() {
     localStorage.removeItem("attendance_records_v1");
-    lastGeneratedMonthlyReport = null;
     populateMonthDropdown([]);
-    syncDailyLogDateRangeDefaults();
-    syncMonthlyReportDateRangeDefaults();
-    syncIndividualDateRangeDefaults();
-    syncPatternDateRangeDefaults();
-    document.getElementById("monthlyWrap").innerHTML = `<p class="note">Saved browser data cleared.</p>`;
-    document.getElementById("dailyLogReportWrap").innerHTML = `<p class="note">Saved browser data cleared.</p>`;
-    document.getElementById("monthlyGeneratedReportWrap").innerHTML = `<p class="note">Saved browser data cleared.</p>`;
-    document.getElementById("individualReportWrap").innerHTML = `<p class="note">Saved browser data cleared.</p>`;
-    document.getElementById("patternReportWrap").innerHTML = `<p class="note">Saved browser data cleared.</p>`;
+    document.getElementById("monthlyWrap").innerHTML = `<p class="note">Saved browser attendance records cleared.</p>`;
+    document.getElementById("individualReportWrap").innerHTML = "";
+    document.getElementById("dailyLogReportWrap").innerHTML = "";
+    document.getElementById("monthlyGeneratedReportWrap").innerHTML = "";
+    document.getElementById("patternReportWrap").innerHTML = "";
+    populateIndividualEmployeeDropdown();
+    populatePatternPersonDropdown();
   }
 
-  window.onload = () => {
-    document.getElementById("reportDate").value = getTodayISO();
-    applyAuthState();
-    loadEmployees();
-    loadContacts();
-    loadLeaveData();
-    repairPunchedAttendanceInSavedRecords();
-    document.getElementById("leaveFromDate").value = getTodayISO();
-    document.getElementById("leaveToDate").value = getTodayISO();
-    syncLeaveDaysPreview();
-    populateLeaveEmployeeDropdown();
-    renderLeaveLogsTable();
-    renderLeaveBalancesTable();
-    renderEmployeesSection();
-    renderContactsTable();
-    const allSaved = JSON.parse(localStorage.getItem("attendance_records_v1") || "{}");
-    populateMonthDropdown(Object.keys(allSaved));
-    syncDailyLogDateRangeDefaults();
-    syncMonthlyReportDateRangeDefaults();
-    syncIndividualDateRangeDefaults();
-    syncPatternDateRangeDefaults();
-  };
+  window.addEventListener("resize", () => {
+    if (activeAttendanceSubTab === "monthlyReport" && lastGeneratedMonthlyReport) {
+      renderAllMonthlyCharts(lastGeneratedMonthlyReport);
+    }
+  });
+
+  document.getElementById("reportDate").value = getTodayISO();
+  document.getElementById("leaveFromDate").value = getTodayISO();
+  document.getElementById("leaveToDate").value = getTodayISO();
+  syncLeaveDaysPreview();
+  loadEmployees();
+  loadContacts();
+  loadLeaveData();
+  populateLeaveEmployeeDropdown();
+  renderLeaveLogsTable();
+  const initialSaved = JSON.parse(localStorage.getItem("attendance_records_v1") || "{}");
+  populateMonthDropdown(Object.keys(initialSaved));
+  syncDailyLogDateRangeDefaults();
+  syncMonthlyReportDateRangeDefaults();
+  syncIndividualDateRangeDefaults();
+  syncPatternDateRangeDefaults();
+  applyAuthState();
 </script>
 </body>
 </html>
