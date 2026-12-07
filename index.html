@@ -33,6 +33,7 @@
       --success-hover: #059669;
       --absent-text: #ef4444;
       --late-text: #eab308;
+      --considered-text: #10b981;
     }
     * {
       box-sizing: border-box;
@@ -354,14 +355,14 @@
     }
     input[type="text"].remark-input {
       width: 100%;
-      min-width: 150px;
+      min-width: 140px;
       border-color: var(--border-strong);
       background: #090c10;
       color: var(--text);
     }
     input[type="text"].cell-edit, select.cell-edit {
       width: 100%;
-      min-width: 95px;
+      min-width: 90px;
       padding: 5px 7px;
       font-size: 12px;
       border: 1px solid var(--border);
@@ -456,48 +457,55 @@
       font-size: 12px;
       font-weight: 600;
     }
+
+    /* Borderless Banded Table Styling */
     .table-responsive {
       width: 100%;
       overflow-x: auto;
-      border-radius: 7px;
-      border: 1px solid var(--border);
+      border: none;
+      border-radius: 0;
     }
     table {
       width: 100%;
       border-collapse: collapse;
+      border: none;
       font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      font-size: 12.5px;
-      background: #0b0f15;
+      font-size: 12px;
+      background: transparent;
       color: var(--text);
     }
     th, td {
-      border-bottom: 1px solid #1b2330;
-      border-right: 1px solid #141a24;
-      padding: 7px 10px;
+      border: none !important;
+      padding: 7px 9px;
       text-align: left;
       white-space: nowrap;
-      background: #0b0f15;
       color: var(--text);
     }
-    td:last-child, th:last-child {
-      border-right: none;
+    .col-id {
+      white-space: nowrap !important;
+      font-variant-numeric: tabular-nums;
     }
     th {
-      background: #121822;
-      color: #94a3b8;
+      background: #192436;
+      color: #e2e8f0;
       font-weight: 700;
       font-size: 11.5px;
-      border-bottom: 1.5px solid var(--border-strong);
+    }
+    tbody tr:nth-child(odd) td {
+      background: #0d121a;
+    }
+    tbody tr:nth-child(even) td {
+      background: #131a26;
     }
     tbody tr:hover td {
-      background: #121822;
+      background: #1b2536;
     }
 
-    /* Text-only highlight for LATE and ABSENT words */
+    /* Text-only highlight for LATE, ABSENT, and CONSIDERED */
     .status-text {
       font-weight: 700;
       text-transform: uppercase;
-      font-size: 11px;
+      font-size: 10.8px;
       letter-spacing: 0.02em;
       background: transparent !important;
       border: none !important;
@@ -511,6 +519,15 @@
       color: #eab308 !important;
       font-weight: 800 !important;
     }
+    .considered-yes {
+      color: #34d399 !important;
+      font-weight: 700;
+      font-size: 11px;
+    }
+    .considered-no {
+      color: #94a3b8;
+      font-size: 11px;
+    }
 
     .badge {
       display: inline-block;
@@ -519,9 +536,9 @@
       font-weight: 700;
       text-transform: uppercase;
       font-size: 10px;
-      border: 1px solid var(--border-strong);
-      background: #161d29;
-      color: #e2e8f0;
+      border: none;
+      background: transparent;
+      color: #cbd5e1;
     }
     .badge-absent {
       background: transparent !important;
@@ -583,7 +600,7 @@
     @media print {
       @page {
         size: A4 portrait;
-        margin: 12mm 14mm 18mm 14mm;
+        margin: 12mm 12mm 18mm 12mm;
       }
       * {
         -webkit-print-color-adjust: exact !important;
@@ -596,7 +613,7 @@
         margin: 0 !important;
         color: #0f172a !important;
         font-family: Arial, Helvetica, sans-serif !important;
-        font-size: 9.5px;
+        font-size: 9px;
         height: auto !important;
         overflow: visible !important;
       }
@@ -700,16 +717,15 @@
         display: block !important;
         margin: 8px 0 10px;
         padding: 6px 8px;
-        border: 1px solid #cbd5e1;
-        background: #f8fafc !important;
-        font-size: 8.6px;
+        background: #f1f5f9 !important;
+        font-size: 8.4px;
         font-weight: 700;
         color: #0f172a;
       }
       body.print-active-individual .ind-print-meta {
         display: block !important;
         margin-bottom: 8px;
-        font-size: 8.5px;
+        font-size: 8.4px;
         color: #0f172a;
       }
 
@@ -744,28 +760,44 @@
         font-family: Arial, Helvetica, sans-serif !important;
         color: #334155;
       }
+
+      /* Print: Borderless Banded Rows + Distinct Header Shading + Single-line ID */
       .table-responsive {
         overflow: visible !important;
-        border: 1px solid #94a3b8 !important;
+        border: none !important;
         margin-bottom: 10px;
       }
       table {
         font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
-        font-size: 8.2px !important;
+        font-size: 7.4px !important;
         width: 100% !important;
+        border: none !important;
+        border-collapse: collapse !important;
         background: #ffffff !important;
       }
       th, td {
-        padding: 4px 5px !important;
-        white-space: normal !important;
-        background: #ffffff !important;
+        border: none !important;
+        padding: 4px 4.5px !important;
         color: #0f172a !important;
-        border-color: #cbd5e1 !important;
+      }
+      td {
+        white-space: normal !important;
+      }
+      td.col-id, th.col-id {
+        white-space: nowrap !important;
       }
       th {
-        background: #f1f5f9 !important;
+        background: #dbe4f0 !important;
         color: #0f172a !important;
+        font-weight: 700 !important;
       }
+      tbody tr:nth-child(odd) td {
+        background: #ffffff !important;
+      }
+      tbody tr:nth-child(even) td {
+        background: #f4f7fb !important;
+      }
+
       /* Text-only highlight on print (no cell/row fill) */
       .status-text-absent, .badge-absent {
         background: transparent !important;
@@ -777,12 +809,21 @@
         color: #b45309 !important;
         font-weight: 800 !important;
       }
+      .considered-yes {
+        background: transparent !important;
+        color: #047857 !important;
+        font-weight: 700 !important;
+      }
+      .considered-no {
+        background: transparent !important;
+        color: #475569 !important;
+      }
       input[type="text"].cell-edit, select.cell-edit {
         border: none !important;
         background: transparent !important;
         padding: 0 !important;
         min-width: 0 !important;
-        font-size: 8.2px !important;
+        font-size: 7.4px !important;
         color: #0f172a !important;
         appearance: none;
         -webkit-appearance: none;
@@ -1008,7 +1049,7 @@
 
           <div class="no-print">
             <h2>Late &amp; Absent Pattern</h2>
-            <p class="subtitle">Ordered by your daily attendance sheet sequence (each person's Late &amp; Absent rows grouped consecutively). Only the <strong>LATE</strong> and <strong>ABSENT</strong> text is highlighted.</p>
+            <p class="subtitle">When Head Office HR confirms that Chairman Sir approved a late consideration request, mark <strong>Considered</strong> on that late row—changes save directly to the daily record.</p>
 
             <div class="controls-row" style="border-top:none; padding-top:6px; margin-top:8px;">
               <label class="field-label" for="patFromDate" style="margin:0;">From:</label>
@@ -1030,7 +1071,7 @@
               </select>
 
               <label class="field-label" for="patPersonSearch" style="margin:0;">Search Name / ID:</label>
-              <input type="text" id="patPersonSearch" placeholder="Type name or ID" style="min-width:170px;" oninput="onPatternSearchInput()" />
+              <input type="text" id="patPersonSearch" placeholder="Type name or ID" style="min-width:160px;" oninput="onPatternSearchInput()" />
 
               <button type="button" class="ghost-btn mini-btn" onclick="clearPatternPersonFilter()">Reset Person</button>
 
@@ -1039,9 +1080,10 @@
               <button type="button" class="pdf-btn" onclick="downloadPatternPDF()">Download PDF</button>
               <button type="button" class="success" onclick="printAttendanceSection('pattern')">Print Report</button>
             </div>
+            <div id="patActionMsg" class="note status-banner"></div>
           </div>
 
-          <div id="patternReportWrap" style="margin-top:16px;"></div>
+          <div id="patternReportWrap" style="margin-top:14px;"></div>
 
           <div class="print-only-footer">
             <div>Prepared by</div>
@@ -1430,7 +1472,7 @@
 
   function sanitizeRowAttendanceConsistency(row) {
     if (!row || typeof row !== "object") return row;
-    const cleaned = { ...row };
+    const cleaned = { ...row, Late_Considered: Boolean(row.Late_Considered) };
     const st = norm(cleaned.Status || "");
     const punchedIn = hasPunchInTime(cleaned.In_Time);
     const lateFlag = hasLateDuration(cleaned.Late_Time);
@@ -1443,6 +1485,9 @@
       }
     } else if (!punchedIn && st === "late" && !lateFlag) {
       cleaned.Status = "absent";
+    }
+    if (norm(cleaned.Status) !== "late") {
+      cleaned.Late_Considered = false;
     }
     return cleaned;
   }
@@ -1490,6 +1535,74 @@
     const msgEl = document.getElementById("saveMsg");
     if (msgEl) {
       msgEl.textContent = `Checked saved records and fixed ${fixedRows} row(s) where In Time was present but Status showed leave/absent.`;
+    }
+  }
+
+  function toggleLateConsideredInSaved(isoDate, groupType, empId, empName, inTimeVal, consideredBool) {
+    const storageKey = "attendance_records_v1";
+    const allSaved = JSON.parse(localStorage.getItem(storageKey) || "{}");
+    const dayRec = allSaved[isoDate];
+    if (!dayRec) return;
+
+    const targetKey = normalizeEmpKey(empId, empName);
+    const targetName = String(empName || "").trim().toLowerCase();
+    const targetIn = String(inTimeVal || "").trim();
+
+    function matchAndUpdate(arr) {
+      if (!Array.isArray(arr)) return false;
+      let updated = false;
+      for (let i = 0; i < arr.length; i++) {
+        const r = arr[i];
+        if (norm(r.Status) !== "late") continue;
+        const rKey = normalizeEmpKey(r.ID, r.Name);
+        const rName = String(r.Name || "").trim().toLowerCase();
+        const samePerson = (targetKey && rKey && targetKey === rKey) || (targetName && rName && targetName === rName);
+        const samePunch = !targetIn || String(r.In_Time || "").trim() === targetIn;
+        if (samePerson && samePunch) {
+          arr[i] = { ...r, Late_Considered: Boolean(consideredBool) };
+          updated = true;
+          break;
+        }
+      }
+      return updated;
+    }
+
+    let didUpdate = false;
+    if (groupType === "staff") {
+      didUpdate = matchAndUpdate(dayRec.staff) || matchAndUpdate(dayRec.labour);
+    } else {
+      didUpdate = matchAndUpdate(dayRec.labour) || matchAndUpdate(dayRec.staff);
+    }
+
+    if (didUpdate) {
+      localStorage.setItem(storageKey, JSON.stringify(allSaved));
+    }
+
+    // Also update in-memory currentStaff / currentLabour if matching report date
+    const activeReportDate = document.getElementById("reportDate")?.value || "";
+    if (activeReportDate === isoDate) {
+      currentStaff = currentStaff.map(r => {
+        if (norm(r.Status) === "late" && ((targetKey && normalizeEmpKey(r.ID, r.Name) === targetKey) || String(r.Name || "").trim().toLowerCase() === targetName)) {
+          return { ...r, Late_Considered: Boolean(consideredBool) };
+        }
+        return r;
+      });
+      currentLabour = currentLabour.map(r => {
+        if (norm(r.Status) === "late" && ((targetKey && normalizeEmpKey(r.ID, r.Name) === targetKey) || String(r.Name || "").trim().toLowerCase() === targetName)) {
+          return { ...r, Late_Considered: Boolean(consideredBool) };
+        }
+        return r;
+      });
+      renderStaff();
+      renderLabour();
+    }
+
+    renderLateAbsentPattern();
+    const statusMsg = document.getElementById("patActionMsg");
+    if (statusMsg) {
+      statusMsg.textContent = consideredBool
+        ? `Marked late on ${formatDateDDMMYYYY(isoDate)} for ${empName} as Considered (HR / Chairman approved).`
+        : `Marked late on ${formatDateDDMMYYYY(isoDate)} for ${empName} as Not Considered (Active Late).`;
     }
   }
 
@@ -1696,6 +1809,7 @@
       ...baseRow,
       Status: norm(labelStatus),
       Late_Time: "00:00:00",
+      Late_Considered: false,
       Remarks: `${reasonText}${refPart}`,
       _autoLeaveSynced: true
     };
@@ -1864,9 +1978,7 @@
     let html = `
       <table>
         <thead>
-          <tr>
-            <th>SL</th><th>ID</th><th>Employee</th><th>Leave Type</th><th>From</th><th>To</th><th>Days</th><th>Reason</th><th>Reference</th><th>Status</th><th class="no-print">Action</th>
-          </tr>
+          <tr><th>SL</th><th class="col-id">ID</th><th>Employee</th><th>Leave Type</th><th>From</th><th>To</th><th>Days</th><th>Reason</th><th>Reference</th><th>Status</th><th class="no-print">Action</th></tr>
         </thead>
         <tbody>
     `;
@@ -1878,7 +1990,7 @@
         html += `
           <tr>
             <td>${idx + 1}</td>
-            <td>${escapeAttr(r.empId)}</td>
+            <td class="col-id">${escapeAttr(r.empId)}</td>
             <td>${escapeAttr(r.empName)}</td>
             <td><span class="badge">${escapeAttr(r.leaveType)}</span></td>
             <td>${escapeAttr(formatDateDDMMYYYY(r.fromDate))}</td>
@@ -1910,9 +2022,7 @@
     let html = `
       <table>
         <thead>
-          <tr>
-            <th>SL</th><th>ID</th><th>Employee</th><th>Department</th><th>Leave Cycle</th><th>Yearly CL Quota</th><th>CL Consumed</th><th>CL Remaining</th><th>Pending</th>
-          </tr>
+          <tr><th>SL</th><th class="col-id">ID</th><th>Employee</th><th>Department</th><th>Leave Cycle</th><th>Yearly CL Quota</th><th>CL Consumed</th><th>CL Remaining</th><th>Pending</th></tr>
         </thead>
         <tbody>
     `;
@@ -1923,7 +2033,7 @@
       if (zahidBlank || q.blank || q.cl === null || q.cl === undefined) {
         html += `
           <tr>
-            <td>${idx + 1}</td><td>${escapeAttr(emp.id)}</td><td>${escapeAttr(emp.name)}</td><td>${escapeAttr(emp.dept)}</td><td>${LEAVE_YEAR_LABEL}</td>
+            <td>${idx + 1}</td><td class="col-id">${escapeAttr(emp.id)}</td><td>${escapeAttr(emp.name)}</td><td>${escapeAttr(emp.dept)}</td><td>${LEAVE_YEAR_LABEL}</td>
             <td><input type="text" class="cell-edit" style="width:72px; min-width:60px;" value="" oninput="onLeaveQuotaInput('${escapeAttr(emp.key)}', 'cl', this.value)" /></td>
             <td></td><td></td><td></td>
           </tr>
@@ -1935,7 +2045,7 @@
       const clLeft = clQuotaNum - clConsumedNum;
       html += `
         <tr>
-          <td>${idx + 1}</td><td>${escapeAttr(emp.id)}</td><td>${escapeAttr(emp.name)}</td><td>${escapeAttr(emp.dept)}</td><td>${LEAVE_YEAR_LABEL}</td>
+          <td>${idx + 1}</td><td class="col-id">${escapeAttr(emp.id)}</td><td>${escapeAttr(emp.name)}</td><td>${escapeAttr(emp.dept)}</td><td>${LEAVE_YEAR_LABEL}</td>
           <td><input type="text" class="cell-edit" style="width:72px; min-width:60px;" value="${escapeAttr(clQuotaNum)}" oninput="onLeaveQuotaInput('${escapeAttr(emp.key)}', 'cl', this.value)" /></td>
           <td><strong>${clConsumedNum}</strong></td>
           <td><strong style="color:${clLeft < 0 ? '#f87171' : '#34d399'};">${clLeft}</strong></td>
@@ -2315,27 +2425,36 @@
 
     const events = [];
     let lateCount = 0;
+    let consideredLateCount = 0;
+    let activeLateCount = 0;
     let absentCount = 0;
 
     for (const d of dayKeys) {
       const rec = allSaved[d];
-      const sets = [];
-      if (groupFilter === "all" || groupFilter === "staff") sets.push(rec.staff || []);
-      if (groupFilter === "all" || groupFilter === "labour") sets.push(rec.labour || []);
+      const sources = [];
+      if (groupFilter === "all" || groupFilter === "staff") sources.push({ type: "staff", arr: rec.staff || [] });
+      if (groupFilter === "all" || groupFilter === "labour") sources.push({ type: "labour", arr: rec.labour || [] });
 
-      for (const arr of sets) {
-        for (const rawR of arr) {
+      for (const src of sources) {
+        for (const rawR of src.arr) {
           const r = sanitizeRowAttendanceConsistency(rawR);
           if (!matchesSinglePersonFilter(r)) continue;
           const st = norm(r.Status || "");
           if (st !== "late" && st !== "absent") continue;
 
-          if (st === "late") lateCount++;
-          else if (st === "absent") absentCount++;
+          const isConsidered = (st === "late") && Boolean(r.Late_Considered);
+          if (st === "late") {
+            lateCount++;
+            if (isConsidered) consideredLateCount++;
+            else activeLateCount++;
+          } else if (st === "absent") {
+            absentCount++;
+          }
 
           const pKey = normalizeEmpKey(r.ID, r.Name);
           events.push({
             personKey: pKey,
+            groupType: src.type,
             sheetRank: rankMap.has(pKey) ? rankMap.get(pKey) : 999999,
             isoDate: d,
             date: formatDateDDMMYYYY(d),
@@ -2346,6 +2465,7 @@
             inTime: r.In_Time || "00:00:00",
             lateTime: r.Late_Time || "00:00:00",
             status: st,
+            considered: isConsidered,
             remarks: String(r.Remarks || "").trim()
           });
         }
@@ -2364,13 +2484,20 @@
           designation: ev.designation,
           department: ev.department,
           lateCount: 0,
+          consideredLateCount: 0,
+          activeLateCount: 0,
           absentCount: 0,
           items: []
         });
       }
       const grp = groupMap.get(gKey);
-      if (ev.status === "late") grp.lateCount++;
-      else if (ev.status === "absent") grp.absentCount++;
+      if (ev.status === "late") {
+        grp.lateCount++;
+        if (ev.considered) grp.consideredLateCount++;
+        else grp.activeLateCount++;
+      } else if (ev.status === "absent") {
+        grp.absentCount++;
+      }
       grp.items.push(ev);
     }
 
@@ -2395,6 +2522,8 @@
       events: orderedEvents,
       personGroups,
       lateCount,
+      consideredLateCount,
+      activeLateCount,
       absentCount,
       isSinglePersonMode,
       singlePersonLabel
@@ -2421,12 +2550,14 @@
       return;
     }
 
-    const { events, personGroups, lateCount, absentCount, isSinglePersonMode, singlePersonLabel } = data;
+    const { events, personGroups, lateCount, consideredLateCount, activeLateCount, absentCount, isSinglePersonMode, singlePersonLabel } = data;
 
     let html = `
       <div class="stats">
         <div class="stat-pill">Persons: ${personGroups.length}</div>
         <div class="stat-pill">Total Late: ${lateCount}</div>
+        <div class="stat-pill">Considered Late: ${consideredLateCount}</div>
+        <div class="stat-pill">Active Late: ${activeLateCount}</div>
         <div class="stat-pill">Total Absent: ${absentCount}</div>
         ${isSinglePersonMode && singlePersonLabel ? `<div class="stat-pill">Person: ${escapeAttr(singlePersonLabel)}</div>` : ""}
       </div>
@@ -2436,13 +2567,14 @@
             <tr>
               <th>SL</th>
               <th>Date</th>
-              <th>ID</th>
+              <th class="col-id">ID</th>
               <th>Name</th>
               <th>Designation</th>
               <th>Department</th>
               <th>In Time</th>
               <th>Late Time</th>
               <th>Status</th>
+              <th>Consideration</th>
               <th>Remarks</th>
             </tr>
           </thead>
@@ -2450,20 +2582,34 @@
     `;
 
     if (!events.length) {
-      html += `<tr><td colspan="10" style="text-align:center; color:#94a3b8;">No Late or Absent records found in the selected period.</td></tr>`;
+      html += `<tr><td colspan="11" style="text-align:center; color:#94a3b8;">No Late or Absent records found in the selected period.</td></tr>`;
     } else {
       events.forEach((r, idx) => {
+        let considerationCell = `<span class="considered-no">—</span>`;
+        if (r.status === "late") {
+          const checkedAttr = r.considered ? "checked" : "";
+          const labelClass = r.considered ? "considered-yes" : "considered-no";
+          const labelText = r.considered ? "Considered" : "Not Considered";
+          considerationCell = `
+            <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer; margin:0;">
+              <input type="checkbox" class="no-print" ${checkedAttr} onchange="toggleLateConsideredInSaved('${escapeAttr(r.isoDate)}', '${escapeAttr(r.groupType)}', '${escapeAttr(r.id)}', '${escapeAttr(r.name)}', '${escapeAttr(r.inTime)}', this.checked)" />
+              <span class="${labelClass}">${labelText}</span>
+            </label>
+          `;
+        }
+
         html += `
           <tr>
             <td>${idx + 1}</td>
             <td>${escapeAttr(r.date)}</td>
-            <td>${escapeAttr(r.id)}</td>
+            <td class="col-id">${escapeAttr(r.id)}</td>
             <td>${escapeAttr(r.name)}</td>
             <td>${escapeAttr(r.designation)}</td>
             <td>${escapeAttr(r.department)}</td>
             <td>${escapeAttr(r.inTime)}</td>
             <td>${escapeAttr(r.lateTime)}</td>
             <td>${statusBadge(r.status)}</td>
+            <td>${considerationCell}</td>
             <td>${escapeAttr(r.remarks || "—")}</td>
           </tr>
         `;
@@ -2481,7 +2627,7 @@
       return;
     }
 
-    const { fromDate, toDate, events, personGroups, lateCount, absentCount, isSinglePersonMode, singlePersonLabel } = data;
+    const { fromDate, toDate, events, personGroups, lateCount, consideredLateCount, activeLateCount, absentCount, isSinglePersonMode, singlePersonLabel } = data;
     const rows = events.map((r, i) => ({
       SL: i + 1,
       Date: r.date,
@@ -2492,6 +2638,7 @@
       "In Time": r.inTime,
       "Late Time": r.lateTime,
       Status: r.status.toUpperCase(),
+      Consideration: r.status === "late" ? (r.considered ? "Considered" : "Not Considered") : "",
       Remarks: r.remarks || ""
     }));
     rows.push({});
@@ -2499,7 +2646,7 @@
       SL: "Summary",
       Date: `${formatDateDDMMYYYY(fromDate)} - ${formatDateDDMMYYYY(toDate)}`,
       Name: isSinglePersonMode ? singlePersonLabel : `All (${personGroups.length} Persons)`,
-      "In Time": `Total Late: ${lateCount}`,
+      "In Time": `Total Late: ${lateCount} (Considered: ${consideredLateCount}, Active: ${activeLateCount})`,
       "Late Time": `Total Absent: ${absentCount}`
     });
 
@@ -2514,7 +2661,7 @@
       return;
     }
 
-    const { fromDate, toDate, events, personGroups, lateCount, absentCount, isSinglePersonMode, singlePersonLabel } = data;
+    const { fromDate, toDate, events, personGroups, lateCount, consideredLateCount, activeLateCount, absentCount, isSinglePersonMode, singlePersonLabel } = data;
     const logoInfo = await loadLogoDataUrl();
     const printedAtText = formatPrintTimestamp(new Date());
     const { jsPDF } = window.jspdf;
@@ -2522,8 +2669,8 @@
 
     const pageWidth = doc.internal.pageSize.getWidth();
     const pageHeight = doc.internal.pageSize.getHeight();
-    const leftMargin = 14;
-    const rightMargin = 14;
+    const leftMargin = 12;
+    const rightMargin = 12;
 
     doc.setFont("helvetica", "bold");
     doc.setFontSize(13);
@@ -2551,38 +2698,57 @@
 
     const bodyRows = events.length
       ? events.map((r, i) => [
-          String(i + 1), r.date, r.id, r.name, r.designation, r.department,
-          r.inTime, r.lateTime, r.status.toUpperCase(), r.remarks || ""
+          String(i + 1),
+          r.date,
+          r.id,
+          r.name,
+          r.designation,
+          r.department,
+          r.inTime,
+          r.lateTime,
+          r.status.toUpperCase(),
+          r.status === "late" ? (r.considered ? "Considered" : "Not Considered") : "—",
+          r.remarks || ""
         ])
-      : [["—", "—", "—", "No Late or Absent records in selected period", "", "", "", "", "", ""]];
+      : [["—", "—", "—", "No Late or Absent records in selected period", "", "", "", "", "", "", ""]];
 
     doc.autoTable({
       startY: 27.5,
-      head: [["SL", "Date", "ID", "Name", "Designation", "Department", "In Time", "Late Time", "Status", "Remarks"]],
+      head: [["SL", "Date", "ID", "Name", "Designation", "Department", "In Time", "Late Time", "Status", "Consideration", "Remarks"]],
       body: bodyRows,
       styles: {
         font: "helvetica",
-        fontSize: 7.4,
-        cellPadding: 1.25,
+        fontSize: 7.1,
+        cellPadding: 1.2,
         fillColor: [255, 255, 255],
         textColor: [15, 23, 42],
-        lineColor: [148, 163, 184],
-        lineWidth: 0.15
+        lineWidth: 0
       },
       headStyles: {
         font: "helvetica",
-        fillColor: [241, 245, 249],
+        fillColor: [219, 228, 240],
         textColor: [15, 23, 42],
         fontStyle: "bold"
       },
+      alternateRowStyles: {
+        fillColor: [244, 247, 251]
+      },
+      columnStyles: {
+        2: { cellWidth: "wrap" }
+      },
       didParseCell: function (hookData) {
-        if (hookData.section === "body" && hookData.column.index === 8 && events[hookData.row.index]) {
-          const st = events[hookData.row.index].status;
-          if (st === "absent") {
-            hookData.cell.styles.textColor = [220, 38, 38];
-            hookData.cell.styles.fontStyle = "bold";
-          } else if (st === "late") {
-            hookData.cell.styles.textColor = [180, 83, 9];
+        if (hookData.section === "body" && events[hookData.row.index]) {
+          const ev = events[hookData.row.index];
+          if (hookData.column.index === 8) {
+            if (ev.status === "absent") {
+              hookData.cell.styles.textColor = [220, 38, 38];
+              hookData.cell.styles.fontStyle = "bold";
+            } else if (ev.status === "late") {
+              hookData.cell.styles.textColor = [180, 83, 9];
+              hookData.cell.styles.fontStyle = "bold";
+            }
+          } else if (hookData.column.index === 9 && ev.status === "late" && ev.considered) {
+            hookData.cell.styles.textColor = [4, 120, 87];
             hookData.cell.styles.fontStyle = "bold";
           }
         }
@@ -2590,7 +2756,7 @@
       margin: { left: leftMargin, right: rightMargin, top: 18, bottom: 36 }
     });
 
-    const summaryLine = `Persons: ${personGroups.length}   |   Total Late: ${lateCount}   |   Total Absent: ${absentCount}`;
+    const summaryLine = `Persons: ${personGroups.length}   |   Total Late: ${lateCount} (Considered: ${consideredLateCount}, Active: ${activeLateCount})   |   Total Absent: ${absentCount}`;
     let afterY = (doc.lastAutoTable && doc.lastAutoTable.finalY) ? doc.lastAutoTable.finalY + 5 : 38;
     if (afterY > pageHeight - 36) { doc.addPage("a4", "portrait"); afterY = 18; }
     drawInlineSummaryLineInPDF(doc, summaryLine, pageWidth, leftMargin, rightMargin, afterY);
@@ -2683,7 +2849,7 @@
     }
 
     let empInfo = { id: empId, name: "", designation: "", department: "" };
-    let presentDays = 0, lateDays = 0, absentDays = 0, casualDays = 0;
+    let presentDays = 0, lateDays = 0, consideredLateDays = 0, absentDays = 0, casualDays = 0;
     const logs = [];
 
     for (const d of dayKeys) {
@@ -2697,9 +2863,12 @@
         if (!empInfo.department) empInfo.department = found.Department || "";
 
         const st = norm(found.Status || "");
+        const isConsidered = st === "late" && Boolean(found.Late_Considered);
         if (st === "present") presentDays++;
-        else if (st === "late") lateDays++;
-        else if (st === "absent") absentDays++;
+        else if (st === "late") {
+          lateDays++;
+          if (isConsidered) consideredLateDays++;
+        } else if (st === "absent") absentDays++;
         else if (st.includes("casual") || st.includes("leave")) casualDays++;
 
         logs.push({
@@ -2707,12 +2876,13 @@
           inTime: found.In_Time || "00:00:00",
           lateTime: found.Late_Time || "00:00:00",
           status: found.Status || "",
+          considered: isConsidered,
           remarks: found.Remarks || ""
         });
       }
     }
 
-    return { fromDate, toDate, empInfo, presentDays, lateDays, absentDays, casualDays, logs };
+    return { fromDate, toDate, empInfo, presentDays, lateDays, consideredLateDays, absentDays, casualDays, logs };
   }
 
   function renderIndividualAttendance() {
@@ -2723,7 +2893,7 @@
       return;
     }
 
-    const { fromDate, toDate, empInfo, presentDays, lateDays, absentDays, casualDays, logs } = data;
+    const { fromDate, toDate, empInfo, presentDays, lateDays, consideredLateDays, absentDays, casualDays, logs } = data;
     const rangeLabel = `${formatDateDDMMYYYY(fromDate)} to ${formatDateDDMMYYYY(toDate)}`;
     document.getElementById("indPrintSubtitle").textContent =
       `174/4, Muradpur, Bandar, Narayanganj — Individual Attendance (${empInfo.name || empInfo.id} | ${rangeLabel})`;
@@ -2738,25 +2908,28 @@
       </p>
       <div class="stats">
         <div class="stat-pill">Present: ${presentDays}</div>
-        <div class="stat-pill">Late: ${lateDays}</div>
+        <div class="stat-pill">Late: ${lateDays} (Considered: ${consideredLateDays})</div>
         <div class="stat-pill">Absent: ${absentDays}</div>
         <div class="stat-pill">Casual Leave: ${casualDays}</div>
       </div>
       <div class="ind-print-summary" style="display:none;">
-        Summary: Present: ${presentDays} &nbsp;|&nbsp; Late: ${lateDays} &nbsp;|&nbsp; Absent: ${absentDays} &nbsp;|&nbsp; Casual Leave: ${casualDays} &nbsp;|&nbsp; Total Days: ${logs.length}
+        Summary: Present: ${presentDays} &nbsp;|&nbsp; Late: ${lateDays} (Considered: ${consideredLateDays}) &nbsp;|&nbsp; Absent: ${absentDays} &nbsp;|&nbsp; Casual Leave: ${casualDays} &nbsp;|&nbsp; Total Days: ${logs.length}
       </div>
       <div class="table-responsive">
         <table>
           <thead>
-            <tr><th>SL</th><th>Date</th><th>In Time</th><th>Late Time</th><th>Status</th><th>Remarks</th></tr>
+            <tr><th>SL</th><th>Date</th><th>In Time</th><th>Late Time</th><th>Status</th><th>Consideration</th><th>Remarks</th></tr>
           </thead>
           <tbody>
     `;
 
     if (!logs.length) {
-      html += `<tr><td colspan="6" style="text-align:center; color:#64748b;">No records found for this employee in the selected date range.</td></tr>`;
+      html += `<tr><td colspan="7" style="text-align:center; color:#64748b;">No records found for this employee in the selected date range.</td></tr>`;
     } else {
       logs.forEach((row, i) => {
+        const consText = norm(row.status) === "late"
+          ? `<span class="${row.considered ? "considered-yes" : "considered-no"}">${row.considered ? "Considered" : "Not Considered"}</span>`
+          : `<span class="considered-no">—</span>`;
         html += `
           <tr>
             <td>${i + 1}</td>
@@ -2764,6 +2937,7 @@
             <td>${escapeAttr(row.inTime)}</td>
             <td>${escapeAttr(row.lateTime)}</td>
             <td>${statusBadge(row.status)}</td>
+            <td>${consText}</td>
             <td>${escapeAttr(row.remarks || "—")}</td>
           </tr>
         `;
@@ -2779,14 +2953,16 @@
       alert("No individual attendance records available for the selected date range.");
       return;
     }
-    const { fromDate, toDate, empInfo, presentDays, lateDays, absentDays, casualDays, logs } = data;
+    const { fromDate, toDate, empInfo, presentDays, lateDays, consideredLateDays, absentDays, casualDays, logs } = data;
     const rows = logs.map((r, i) => ({
       SL: i + 1, ID: empInfo.id, Name: empInfo.name, Designation: empInfo.designation, Department: empInfo.department,
-      Date: formatDateDDMMYYYY(r.date), "In Time": r.inTime, "Late Time": r.lateTime, Status: r.status, Remarks: r.remarks || ""
+      Date: formatDateDDMMYYYY(r.date), "In Time": r.inTime, "Late Time": r.lateTime, Status: r.status,
+      Consideration: norm(r.status) === "late" ? (r.considered ? "Considered" : "Not Considered") : "",
+      Remarks: r.remarks || ""
     }));
     rows.push({});
     rows.push({
-      SL: "Summary", ID: `Present: ${presentDays}`, Name: `Late: ${lateDays}`,
+      SL: "Summary", ID: `Present: ${presentDays}`, Name: `Late: ${lateDays} (Considered: ${consideredLateDays})`,
       Designation: `Absent: ${absentDays}`, Department: `Casual Leave: ${casualDays}`, Date: `Total Days: ${logs.length}`
     });
     const safeId = String(empInfo.id || "Employee").replace(/[^a-zA-Z0-9_-]/g, "_");
@@ -2799,7 +2975,7 @@
       alert("No individual attendance records available for the selected date range.");
       return;
     }
-    const { fromDate, toDate, empInfo, presentDays, lateDays, absentDays, casualDays, logs } = data;
+    const { fromDate, toDate, empInfo, presentDays, lateDays, consideredLateDays, absentDays, casualDays, logs } = data;
     const logoInfo = await loadLogoDataUrl();
     const printedAtText = formatPrintTimestamp(new Date());
     const { jsPDF } = window.jspdf;
@@ -2807,8 +2983,8 @@
 
     const pageWidth = doc.internal.pageSize.getWidth();
     const pageHeight = doc.internal.pageSize.getHeight();
-    const leftMargin = 14;
-    const rightMargin = 14;
+    const leftMargin = 12;
+    const rightMargin = 12;
 
     doc.setFont("helvetica", "bold");
     doc.setFontSize(13);
@@ -2841,18 +3017,33 @@
 
     doc.autoTable({
       startY: 35.2,
-      head: [["SL", "Date", "In Time", "Late Time", "Status", "Remarks"]],
-      body: logs.map((r, i) => [String(i + 1), formatDateDDMMYYYY(r.date), r.inTime, r.lateTime, r.status, r.remarks || ""]),
-      styles: { font: "helvetica", fontSize: 8.0, cellPadding: 1.5, fillColor: [255, 255, 255], textColor: [15, 23, 42], lineColor: [203, 213, 225], lineWidth: 0.15 },
-      headStyles: { font: "helvetica", fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: "bold" },
+      head: [["SL", "Date", "In Time", "Late Time", "Status", "Consideration", "Remarks"]],
+      body: logs.map((r, i) => [
+        String(i + 1),
+        formatDateDDMMYYYY(r.date),
+        r.inTime,
+        r.lateTime,
+        r.status,
+        norm(r.status) === "late" ? (r.considered ? "Considered" : "Not Considered") : "—",
+        r.remarks || ""
+      ]),
+      styles: { font: "helvetica", fontSize: 7.8, cellPadding: 1.4, fillColor: [255, 255, 255], textColor: [15, 23, 42], lineWidth: 0 },
+      headStyles: { font: "helvetica", fillColor: [219, 228, 240], textColor: [15, 23, 42], fontStyle: "bold" },
+      alternateRowStyles: { fillColor: [244, 247, 251] },
       didParseCell: function (hookData) {
-        if (hookData.section === "body" && hookData.column.index === 4 && logs[hookData.row.index]) {
-          const st = norm(logs[hookData.row.index].status || "");
-          if (st === "absent") {
-            hookData.cell.styles.textColor = [220, 38, 38];
-            hookData.cell.styles.fontStyle = "bold";
-          } else if (st === "late") {
-            hookData.cell.styles.textColor = [180, 83, 9];
+        if (hookData.section === "body" && logs[hookData.row.index]) {
+          const rowItem = logs[hookData.row.index];
+          const st = norm(rowItem.status || "");
+          if (hookData.column.index === 4) {
+            if (st === "absent") {
+              hookData.cell.styles.textColor = [220, 38, 38];
+              hookData.cell.styles.fontStyle = "bold";
+            } else if (st === "late") {
+              hookData.cell.styles.textColor = [180, 83, 9];
+              hookData.cell.styles.fontStyle = "bold";
+            }
+          } else if (hookData.column.index === 5 && st === "late" && rowItem.considered) {
+            hookData.cell.styles.textColor = [4, 120, 87];
             hookData.cell.styles.fontStyle = "bold";
           }
         }
@@ -2860,7 +3051,7 @@
       margin: { left: leftMargin, right: rightMargin, top: 20, bottom: 36 }
     });
 
-    const summaryLine = `Summary:   Present: ${presentDays}   |   Late: ${lateDays}   |   Absent: ${absentDays}   |   Casual Leave: ${casualDays}`;
+    const summaryLine = `Summary:   Present: ${presentDays}   |   Late: ${lateDays} (Considered: ${consideredLateDays})   |   Absent: ${absentDays}   |   Casual Leave: ${casualDays}`;
     let afterTableY = (doc.lastAutoTable && doc.lastAutoTable.finalY) ? doc.lastAutoTable.finalY + 6 : 45;
     if (afterTableY > pageHeight - 36) { doc.addPage("a4", "portrait"); afterTableY = 20; }
     drawInlineSummaryLineInPDF(doc, summaryLine, pageWidth, leftMargin, rightMargin, afterTableY);
@@ -2930,7 +3121,7 @@
     let html = `
       <table>
         <thead>
-          <tr><th>SL</th><th>ID</th><th>Name</th><th>Department</th><th>Designation</th><th>DOJ</th><th>LOS</th><th>Status</th><th class="no-print">Action</th></tr>
+          <tr><th>SL</th><th class="col-id">ID</th><th>Name</th><th>Department</th><th>Designation</th><th>DOJ</th><th>LOS</th><th>Status</th><th class="no-print">Action</th></tr>
         </thead>
         <tbody>
     `;
@@ -2947,7 +3138,7 @@
         html += `
           <tr>
             <td>${idx + 1}</td>
-            <td><input type="text" class="cell-edit" value="${escapeAttr(emp.id)}" oninput="employeesList[${originalIndex}].id = this.value" /></td>
+            <td class="col-id"><input type="text" class="cell-edit col-id" style="min-width:74px; width:82px;" value="${escapeAttr(emp.id)}" oninput="employeesList[${originalIndex}].id = this.value" /></td>
             <td><input type="text" class="cell-edit" value="${escapeAttr(emp.name)}" oninput="employeesList[${originalIndex}].name = this.value" /></td>
             <td><input type="text" class="cell-edit" value="${escapeAttr(emp.dept)}" oninput="employeesList[${originalIndex}].dept = this.value" /></td>
             <td><input type="text" class="cell-edit" value="${escapeAttr(emp.designation)}" oninput="employeesList[${originalIndex}].designation = this.value" /></td>
@@ -3172,6 +3363,7 @@
       Late_Time: String(row["Late Time"] ?? row["Late_Time"] ?? "00:00:00").trim(),
       Total_Hour: String(row["Total Hour"] ?? row["Total_Hour"] ?? "00:00:00").trim(),
       Status: norm(row["Status"] ?? ""),
+      Late_Considered: false,
       Remarks: ""
     };
     return sanitizeRowAttendanceConsistency(raw);
@@ -3185,15 +3377,18 @@
   }
 
   function getStaffCounts(rows) {
-    let present = 0, absent = 0, casualLeave = 0, late = 0;
+    let present = 0, absent = 0, casualLeave = 0, late = 0, consideredLate = 0;
     for (const r of (rows || [])) {
       const s = norm(r.Status || "");
       if (s === "present") present++;
       else if (s === "absent") absent++;
       else if (s.includes("casual") || s.includes("leave")) casualLeave++;
-      else if (s === "late") late++;
+      else if (s === "late") {
+        late++;
+        if (r.Late_Considered) consideredLate++;
+      }
     }
-    return { present, absent, casualLeave, late };
+    return { present, absent, casualLeave, late, consideredLate };
   }
 
   function getLabourPresentCount(rows) {
@@ -3229,7 +3424,7 @@
           currentStaff.push({ ...foundInDhaka, Remarks: "" });
         } else {
           const def = CROSS_UNIT_DEFAULTS[cid] || { ID: cid.toUpperCase(), Name: "Cross-Unit Staff", Designation: "Staff", Department: "", Shift_Name: "", Company: "", Location: "Narayanganj" };
-          currentStaff.push({ ...def, In_Time: "00:00:00", Out_Time: "00:00:00", Late_Time: "00:00:00", Total_Hour: "00:00:00", Status: "absent", Remarks: "", _manualStatus: true });
+          currentStaff.push({ ...def, In_Time: "00:00:00", Out_Time: "00:00:00", Late_Time: "00:00:00", Total_Hour: "00:00:00", Status: "absent", Late_Considered: false, Remarks: "", _manualStatus: true });
         }
       }
     }
@@ -3252,13 +3447,13 @@
       <div class="stat-pill">Present: ${counts.present}</div>
       <div class="stat-pill">Absent: ${counts.absent}</div>
       <div class="stat-pill">Casual Leave (Leave): ${counts.casualLeave}</div>
-      <div class="stat-pill">Late: ${counts.late}</div>
+      <div class="stat-pill">Late: ${counts.late} (Considered: ${counts.consideredLate})</div>
     `;
 
     let html = `
       <table>
         <thead>
-          <tr><th>SL</th><th>ID</th><th>Name</th><th>Designation</th><th>Department</th><th>In Time</th><th>Late Time</th><th>Status</th><th>Remarks (Absent / Late)</th></tr>
+          <tr><th>SL</th><th class="col-id">ID</th><th>Name</th><th>Designation</th><th>Department</th><th>In Time</th><th>Late Time</th><th>Status</th><th>Remarks (Absent / Late)</th></tr>
         </thead>
         <tbody>
     `;
@@ -3274,14 +3469,18 @@
            </select>`
         : statusBadge(r.Status);
 
+      const consideredTag = (r.Status === "late" && r.Late_Considered)
+        ? ` <span class="considered-yes">[Considered]</span>`
+        : "";
+
       const remarkCell = needsRemark
         ? `<input type="text" class="remark-input" placeholder="Write reason for ${r.Status}..." value="${escapeAttr(r.Remarks || "")}" oninput="currentStaff[${idx}].Remarks = this.value" />`
         : `<span style="color:#94a3b8;">—</span>`;
 
       html += `
         <tr>
-          <td>${idx + 1}</td><td>${r.ID}</td><td>${r.Name}</td><td>${r.Designation}</td><td>${r.Department}</td>
-          <td>${r.In_Time}</td><td>${r.Late_Time}</td><td>${statusCell}</td><td>${remarkCell}</td>
+          <td>${idx + 1}</td><td class="col-id">${r.ID}</td><td>${r.Name}</td><td>${r.Designation}</td><td>${r.Department}</td>
+          <td>${r.In_Time}</td><td>${r.Late_Time}</td><td>${statusCell}${consideredTag}</td><td>${remarkCell}</td>
         </tr>
       `;
     });
@@ -3291,6 +3490,7 @@
 
   function updateManualStatus(idx, val) {
     currentStaff[idx].Status = norm(val);
+    if (currentStaff[idx].Status !== "late") currentStaff[idx].Late_Considered = false;
     renderStaff();
   }
 
@@ -3306,14 +3506,17 @@
     let html = `
       <table>
         <thead>
-          <tr><th>SL</th><th>ID</th><th>Name</th><th>Designation</th><th>Department</th><th>In Time</th><th>Status</th></tr>
+          <tr><th>SL</th><th class="col-id">ID</th><th>Name</th><th>Designation</th><th>Department</th><th>In Time</th><th>Status</th></tr>
         </thead>
         <tbody>
     `;
     currentLabour.forEach((r, idx) => {
+      const consideredTag = (r.Status === "late" && r.Late_Considered)
+        ? ` <span class="considered-yes">[Considered]</span>`
+        : "";
       html += `
         <tr>
-          <td>${idx + 1}</td><td>${r.ID}</td><td>${r.Name}</td><td>${r.Designation}</td><td>${r.Department}</td><td>${r.In_Time}</td><td>${statusBadge(r.Status)}</td>
+          <td>${idx + 1}</td><td class="col-id">${r.ID}</td><td>${r.Name}</td><td>${r.Designation}</td><td>${r.Department}</td><td>${r.In_Time}</td><td>${statusBadge(r.Status)}${consideredTag}</td>
         </tr>
       `;
     });
@@ -3348,6 +3551,7 @@
     const staffExport = currentStaff.map((r, i) => ({
       SL: i + 1, ID: r.ID, Name: r.Name, Designation: r.Designation, Department: r.Department,
       "In Time": r.In_Time, "Late Time": r.Late_Time, Status: r.Status,
+      Consideration: r.Status === "late" ? (r.Late_Considered ? "Considered" : "Not Considered") : "",
       Remarks: (r.Status === "absent" || r.Status === "late") ? (r.Remarks || "") : ""
     }));
     const labourExport = currentLabour.map((r, i) => ({
@@ -3397,12 +3601,12 @@
     doc.text(summaryText, leftMargin, yTop + 1.2);
   }
 
-  function drawSinglePageReport(doc, dateStr, subTitle, headRow, bodyRows, pageNumber, totalPages, printedAtText, isLabourPage, logoInfo, summaryText, statusColIdx = -1) {
+  function drawSinglePageReport(doc, dateStr, subTitle, headRow, bodyRows, pageNumber, totalPages, printedAtText, isLabourPage, logoInfo, summaryText, statusColIdx = -1, idColIdx = 1) {
     if (isLabourPage) doc.addPage("a4", "portrait");
 
     const pageWidth = doc.internal.pageSize.getWidth();
     const pageHeight = doc.internal.pageSize.getHeight();
-    const leftMargin = 14, rightMargin = 14;
+    const leftMargin = 12, rightMargin = 12;
     const headerTopY = 10.5, subTitleY = 26.5;
     const headerSpanHeight = subTitleY - headerTopY + 1.2;
 
@@ -3433,9 +3637,14 @@
       doc.addImage(logoInfo.dataUrl, "PNG", logoX, logoY, drawW, drawH);
     }
 
-    const fontSize = isLabourPage ? 6.9 : 7.0;
-    const cellPad = isLabourPage ? 0.96 : 0.9;
+    const fontSize = isLabourPage ? 6.6 : 6.7;
+    const cellPad = isLabourPage ? 0.92 : 0.88;
     const bottomMargin = 34.5;
+
+    const colStyles = {};
+    if (idColIdx >= 0) {
+      colStyles[idColIdx] = { cellWidth: "wrap" };
+    }
 
     doc.autoTable({
       startY: 28.8,
@@ -3443,9 +3652,10 @@
       body: bodyRows,
       rowPageBreak: "avoid",
       pageBreak: "avoid",
-      styles: { font: "helvetica", fontSize, cellPadding: cellPad, fillColor: [255, 255, 255], textColor: [15, 23, 42], lineColor: [203, 213, 225], lineWidth: 0.15, overflow: "ellipsize" },
-      headStyles: { font: "helvetica", fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: "bold", cellPadding: cellPad + 0.15 },
-      alternateRowStyles: { fillColor: [255, 255, 255] },
+      styles: { font: "helvetica", fontSize, cellPadding: cellPad, fillColor: [255, 255, 255], textColor: [15, 23, 42], lineWidth: 0, overflow: "ellipsize" },
+      headStyles: { font: "helvetica", fillColor: [219, 228, 240], textColor: [15, 23, 42], fontStyle: "bold", cellPadding: cellPad + 0.15 },
+      alternateRowStyles: { fillColor: [244, 247, 251] },
+      columnStyles: colStyles,
       didParseCell: function (hookData) {
         if (statusColIdx >= 0 && hookData.section === "body" && hookData.column.index === statusColIdx) {
           const val = norm(hookData.cell.raw || "");
@@ -3499,19 +3709,22 @@
     const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
 
     const staffHead = ["SL", "ID", "Name", "Designation", "Department", "In Time", "Late Time", "Status", "Remarks"];
-    const staffBody = currentStaff.map((r, i) => [
-      String(i + 1), r.ID, r.Name, r.Designation, r.Department, r.In_Time, r.Late_Time, r.Status,
-      (r.Status === "absent" || r.Status === "late") ? (r.Remarks || "") : ""
-    ]);
+    const staffBody = currentStaff.map((r, i) => {
+      const remBase = (r.Status === "absent" || r.Status === "late") ? (r.Remarks || "") : "";
+      const remWithCons = (r.Status === "late" && r.Late_Considered)
+        ? (remBase ? `${remBase} [Considered]` : "[Considered]")
+        : remBase;
+      return [String(i + 1), r.ID, r.Name, r.Designation, r.Department, r.In_Time, r.Late_Time, r.Status, remWithCons];
+    });
 
     const labourHead = ["SL", "ID", "Name", "Designation", "Department", "In Time", "Status"];
     const labourBody = currentLabour.map((r, i) => [String(i + 1), r.ID, r.Name, r.Designation, r.Department, r.In_Time, r.Status]);
 
-    const staffSummaryLine = `Staff Summary:  Present: ${staffCounts.present}   |   Absent: ${staffCounts.absent}   |   Casual Leave (Leave): ${staffCounts.casualLeave}   |   Late: ${staffCounts.late}`;
+    const staffSummaryLine = `Staff Summary:  Present: ${staffCounts.present}   |   Absent: ${staffCounts.absent}   |   Casual Leave (Leave): ${staffCounts.casualLeave}   |   Late: ${staffCounts.late} (Considered: ${staffCounts.consideredLate})`;
     const labourSummaryLine = `Labour Summary:  Present: ${labourPresentCount}`;
 
-    drawSinglePageReport(doc, dateStr, "Office Staff Attendance List", staffHead, staffBody, 1, 2, printedAtText, false, logoInfo, staffSummaryLine, 7);
-    drawSinglePageReport(doc, dateStr, "Daily Labour Attendance List", labourHead, labourBody, 2, 2, printedAtText, true, logoInfo, labourSummaryLine, 6);
+    drawSinglePageReport(doc, dateStr, "Office Staff Attendance List", staffHead, staffBody, 1, 2, printedAtText, false, logoInfo, staffSummaryLine, 7, 1);
+    drawSinglePageReport(doc, dateStr, "Daily Labour Attendance List", labourHead, labourBody, 2, 2, printedAtText, true, logoInfo, labourSummaryLine, 6, 1);
 
     doc.save(`Attendance_Report_${dateStr}.pdf`);
     document.getElementById("saveMsg").textContent = `Saved for ${dateStr} & downloaded 2-page A4 PDF report.`;
@@ -3546,10 +3759,12 @@
     for (const d of dayKeys) {
       const rec = allSaved[d];
       for (const s of (rec.staff || [])) {
-        if (!staffSummary[s.ID]) staffSummary[s.ID] = { ID: s.ID, Name: s.Name, Designation: s.Designation, Present: 0, Late: 0, Absent: 0, Casual: 0 };
+        if (!staffSummary[s.ID]) staffSummary[s.ID] = { ID: s.ID, Name: s.Name, Designation: s.Designation, Present: 0, Late: 0, ConsideredLate: 0, Absent: 0, Casual: 0 };
         if (s.Status === "present") staffSummary[s.ID].Present++;
-        else if (s.Status === "late") staffSummary[s.ID].Late++;
-        else if (s.Status === "absent") staffSummary[s.ID].Absent++;
+        else if (s.Status === "late") {
+          staffSummary[s.ID].Late++;
+          if (s.Late_Considered) staffSummary[s.ID].ConsideredLate++;
+        } else if (s.Status === "absent") staffSummary[s.ID].Absent++;
         else if (s.Status.includes("casual") || s.Status.includes("leave")) staffSummary[s.ID].Casual++;
       }
       for (const l of (rec.labour || [])) {
@@ -3559,15 +3774,15 @@
     }
 
     let html = `<p class="note">Saved days in ${month}: <strong>${dayKeys.length}</strong> (${dayKeys.join(", ")})</p>`;
-    html += `<h3>Staff Monthly Summary</h3><div class="table-responsive"><table><thead><tr><th>SL</th><th>ID</th><th>Name</th><th>Designation</th><th>Present</th><th>Late</th><th>Absent</th><th>Casual</th></tr></thead><tbody>`;
+    html += `<h3>Staff Monthly Summary</h3><div class="table-responsive"><table><thead><tr><th>SL</th><th class="col-id">ID</th><th>Name</th><th>Designation</th><th>Present</th><th>Late</th><th>Considered Late</th><th>Absent</th><th>Casual</th></tr></thead><tbody>`;
     Object.values(staffSummary).forEach((x, i) => {
-      html += `<tr><td>${i + 1}</td><td>${x.ID}</td><td>${x.Name}</td><td>${x.Designation}</td><td>${x.Present}</td><td>${x.Late}</td><td>${x.Absent}</td><td>${x.Casual}</td></tr>`;
+      html += `<tr><td>${i + 1}</td><td class="col-id">${x.ID}</td><td>${x.Name}</td><td>${x.Designation}</td><td>${x.Present}</td><td>${x.Late}</td><td>${x.ConsideredLate}</td><td>${x.Absent}</td><td>${x.Casual}</td></tr>`;
     });
     html += `</tbody></table></div>`;
 
-    html += `<h3>Daily Labour Monthly Working Days</h3><div class="table-responsive"><table><thead><tr><th>SL</th><th>ID</th><th>Name</th><th>Total Working Days (Present+Late)</th></tr></thead><tbody>`;
+    html += `<h3>Daily Labour Monthly Working Days</h3><div class="table-responsive"><table><thead><tr><th>SL</th><th class="col-id">ID</th><th>Name</th><th>Total Working Days (Present+Late)</th></tr></thead><tbody>`;
     Object.values(labourDays).forEach((x, i) => {
-      html += `<tr><td>${i + 1}</td><td>${x.ID}</td><td>${x.Name}</td><td>${x.WorkingDays}</td></tr>`;
+      html += `<tr><td>${i + 1}</td><td class="col-id">${x.ID}</td><td>${x.Name}</td><td>${x.WorkingDays}</td></tr>`;
     });
     html += `</tbody></table></div>`;
 
