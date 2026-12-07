@@ -506,21 +506,6 @@
       color: var(--late-text) !important;
       font-weight: 600;
     }
-    tr.person-group-header td {
-      background: #162032 !important;
-      color: #93c5fd !important;
-      font-weight: 700;
-      font-size: 12px;
-      border-top: 1.5px solid #3b82f6;
-      border-bottom: 1px solid #2d3a4b;
-    }
-    tr.person-group-subtotal td {
-      background: #111827 !important;
-      color: #e2e8f0 !important;
-      font-weight: 700;
-      font-size: 11.5px;
-      border-bottom: 1.5px solid #334155;
-    }
     .badge {
       display: inline-block;
       padding: 2px 7px;
@@ -657,7 +642,6 @@
         content: "Page " counter(page);
       }
 
-      /* Late & Absent Pattern Print */
       body.print-active-pattern #patternSubView,
       body.print-active-pattern #patternSubView > .sw-window-body,
       body.print-active-pattern #patternSubView > .sw-window-body > .card {
@@ -690,8 +674,15 @@
         font-weight: 700;
         color: #0f172a;
       }
+      body.print-active-pattern .print-only-footer {
+        display: block !important;
+        margin-top: 14px;
+        page-break-inside: avoid;
+        font-family: Arial, Helvetica, sans-serif !important;
+        font-size: 8.8px;
+        color: #0f172a;
+      }
 
-      /* Individual Attendance Print */
       body.print-active-individual #individualSubView,
       body.print-active-individual #individualSubView > .sw-window-body,
       body.print-active-individual #individualSubView > .sw-window-body > .card {
@@ -776,18 +767,6 @@
         background: #facc15 !important;
         color: #0f172a !important;
         font-weight: 700 !important;
-      }
-      tr.person-group-header td {
-        background: #e2e8f0 !important;
-        color: #0f172a !important;
-        font-weight: 700 !important;
-        border-top: 1.2px solid #475569 !important;
-      }
-      tr.person-group-subtotal td {
-        background: #f8fafc !important;
-        color: #0f172a !important;
-        font-weight: 700 !important;
-        border-bottom: 1.2px solid #64748b !important;
       }
       .badge-absent {
         background: #dc2626 !important;
@@ -1030,7 +1009,7 @@
 
           <div class="no-print">
             <h2>Late &amp; Absent Pattern</h2>
-            <p class="subtitle">Grouped person-wise in chronological order (each person's Late &amp; Absent records appear together with their Late/Absent count). Absent rows appear in red with white font; Late rows appear in yellow with black font.</p>
+            <p class="subtitle">Ordered by your daily attendance sheet sequence (each person's Late &amp; Absent rows grouped consecutively). Absent rows appear in red with white font; Late rows appear in yellow with black font.</p>
 
             <div class="controls-row" style="border-top:none; padding-top:6px; margin-top:8px;">
               <label class="field-label" for="patFromDate" style="margin:0;">From:</label>
@@ -1064,6 +1043,14 @@
           </div>
 
           <div id="patternReportWrap" style="margin-top:16px;"></div>
+
+          <div class="print-only-footer">
+            <div>Prepared by</div>
+            <div><strong>Md. Ibrahim Hossain</strong></div>
+            <div class="print-sig-line"></div>
+            <div>Responsible Laboratory Chemist</div>
+            <div style="margin-top:4px; font-style:italic; color:#334155;">This document has been produced electronically and is valid without a signature.</div>
+          </div>
 
           <div class="report-print-meta-bar">
             <span id="patPrintLeftFooter">Printed: —</span>
@@ -2195,6 +2182,26 @@
     populatePatternPersonDropdown();
   }
 
+  function getSheetOrderRankMap(allSaved, dayKeys, groupFilter) {
+    const rankMap = new Map();
+    let seq = 0;
+    for (const d of dayKeys) {
+      const rec = allSaved[d] || {};
+      const sets = [];
+      if (groupFilter === "all" || groupFilter === "staff") sets.push(rec.staff || []);
+      if (groupFilter === "all" || groupFilter === "labour") sets.push(rec.labour || []);
+      for (const arr of sets) {
+        for (const r of arr) {
+          const key = normalizeEmpKey(r.ID, r.Name);
+          if (key && !rankMap.has(key)) {
+            rankMap.set(key, seq++);
+          }
+        }
+      }
+    }
+    return rankMap;
+  }
+
   function populatePatternPersonDropdown() {
     const fromDate = document.getElementById("patFromDate")?.value || "";
     const toDate = document.getElementById("patToDate")?.value || "";
@@ -2205,6 +2212,7 @@
     const prev = sel.value || "__ALL__";
     const allSaved = JSON.parse(localStorage.getItem("attendance_records_v1") || "{}");
     const dayKeys = getFilteredSavedDates(fromDate, toDate);
+    const rankMap = getSheetOrderRankMap(allSaved, dayKeys, groupFilter);
     const personMap = new Map();
 
     for (const d of dayKeys) {
@@ -2223,14 +2231,15 @@
               key,
               id: r.ID || "N/A",
               name: r.Name || "Unnamed",
-              designation: r.Designation || ""
+              designation: r.Designation || "",
+              rank: rankMap.has(key) ? rankMap.get(key) : 999999
             });
           }
         }
       }
     }
 
-    const list = [...personMap.values()].sort((a, b) => String(a.name).localeCompare(String(b.name)));
+    const list = [...personMap.values()].sort((a, b) => a.rank - b.rank);
     let optionsHtml = `<option value="__ALL__">-- All Persons (${list.length}) --</option>`;
     optionsHtml += list
       .map(p => `<option value="${escapeAttr(p.key)}">${escapeAttr(p.id)} — ${escapeAttr(p.name)}${p.designation ? ` (${escapeAttr(p.designation)})` : ""}</option>`)
@@ -2280,6 +2289,8 @@
       };
     }
 
+    const rankMap = getSheetOrderRankMap(allSaved, dayKeys, groupFilter);
+
     function matchesSinglePersonFilter(row) {
       const rowKey = normalizeEmpKey(row.ID, row.Name);
       const idText = String(row.ID || "").trim().toLowerCase();
@@ -2324,8 +2335,10 @@
           if (st === "late") lateCount++;
           else if (st === "absent") absentCount++;
 
+          const pKey = normalizeEmpKey(r.ID, r.Name);
           events.push({
-            personKey: normalizeEmpKey(r.ID, r.Name),
+            personKey: pKey,
+            sheetRank: rankMap.has(pKey) ? rankMap.get(pKey) : 999999,
             isoDate: d,
             date: formatDateDDMMYYYY(d),
             id: r.ID || "N/A",
@@ -2341,12 +2354,14 @@
       }
     }
 
+    // Group each person's records consecutively in the exact order of the daily sheet
     const groupMap = new Map();
     for (const ev of events) {
       const gKey = ev.personKey || `${ev.id}_${ev.name}`.toLowerCase();
       if (!groupMap.has(gKey)) {
         groupMap.set(gKey, {
           key: gKey,
+          rank: ev.sheetRank,
           id: ev.id,
           name: ev.name,
           designation: ev.designation,
@@ -2362,15 +2377,12 @@
       grp.items.push(ev);
     }
 
-    const personGroups = [...groupMap.values()].sort((a, b) => String(a.name).localeCompare(String(b.name)));
+    const personGroups = [...groupMap.values()].sort((a, b) => a.rank - b.rank);
+    const orderedEvents = [];
     for (const grp of personGroups) {
       grp.items.sort((a, b) => String(a.isoDate).localeCompare(String(b.isoDate)));
-    }
-
-    const groupedEvents = [];
-    for (const grp of personGroups) {
       for (const it of grp.items) {
-        groupedEvents.push(it);
+        orderedEvents.push(it);
       }
     }
 
@@ -2383,7 +2395,7 @@
       fromDate,
       toDate,
       dayKeys,
-      events: groupedEvents,
+      events: orderedEvents,
       personGroups,
       lateCount,
       absentCount,
@@ -2412,7 +2424,7 @@
       return;
     }
 
-    const { personGroups, lateCount, absentCount, isSinglePersonMode, singlePersonLabel } = data;
+    const { events, personGroups, lateCount, absentCount, isSinglePersonMode, singlePersonLabel } = data;
 
     let html = `
       <div class="stats">
@@ -2440,37 +2452,23 @@
           <tbody>
     `;
 
-    if (!personGroups.length) {
+    if (!events.length) {
       html += `<tr><td colspan="10" style="text-align:center; color:#94a3b8;">No Late or Absent records found in the selected period.</td></tr>`;
     } else {
-      let serialNo = 0;
-      personGroups.forEach((grp, gIdx) => {
+      events.forEach((r, idx) => {
+        const rowClass = r.status === "absent" ? "row-absent" : "row-late";
         html += `
-          <tr class="person-group-header">
-            <td colspan="10">${gIdx + 1}. ${escapeAttr(grp.name)} (${escapeAttr(grp.id)}) — ${escapeAttr(grp.designation)} | Late: ${grp.lateCount} | Absent: ${grp.absentCount}</td>
-          </tr>
-        `;
-        grp.items.forEach((r) => {
-          serialNo++;
-          const rowClass = r.status === "absent" ? "row-absent" : "row-late";
-          html += `
-            <tr class="${rowClass}">
-              <td>${serialNo}</td>
-              <td>${escapeAttr(r.date)}</td>
-              <td>${escapeAttr(r.id)}</td>
-              <td>${escapeAttr(r.name)}</td>
-              <td>${escapeAttr(r.designation)}</td>
-              <td>${escapeAttr(r.department)}</td>
-              <td>${escapeAttr(r.inTime)}</td>
-              <td>${escapeAttr(r.lateTime)}</td>
-              <td>${statusBadge(r.status)}</td>
-              <td>${escapeAttr(r.remarks || "—")}</td>
-            </tr>
-          `;
-        });
-        html += `
-          <tr class="person-group-subtotal">
-            <td colspan="10" style="text-align:right;">Subtotal for ${escapeAttr(grp.name)}: Late = ${grp.lateCount} &nbsp;|&nbsp; Absent = ${grp.absentCount} &nbsp;|&nbsp; Total = ${grp.items.length}</td>
+          <tr class="${rowClass}">
+            <td>${idx + 1}</td>
+            <td>${escapeAttr(r.date)}</td>
+            <td>${escapeAttr(r.id)}</td>
+            <td>${escapeAttr(r.name)}</td>
+            <td>${escapeAttr(r.designation)}</td>
+            <td>${escapeAttr(r.department)}</td>
+            <td>${escapeAttr(r.inTime)}</td>
+            <td>${escapeAttr(r.lateTime)}</td>
+            <td>${statusBadge(r.status)}</td>
+            <td>${escapeAttr(r.remarks || "—")}</td>
           </tr>
         `;
       });
@@ -2487,43 +2485,29 @@
       return;
     }
 
-    const { fromDate, toDate, personGroups, lateCount, absentCount, isSinglePersonMode, singlePersonLabel } = data;
-    const rows = [];
-    let sl = 0;
-    for (const grp of personGroups) {
-      for (const r of grp.items) {
-        sl++;
-        rows.push({
-          SL: sl,
-          Date: r.date,
-          ID: r.id,
-          Name: r.name,
-          Designation: r.designation,
-          Department: r.department,
-          "In Time": r.inTime,
-          "Late Time": r.lateTime,
-          Status: r.status.toUpperCase(),
-          Remarks: r.remarks || ""
-        });
-      }
-      rows.push({
-        SL: `Subtotal (${grp.id})`,
-        Name: grp.name,
-        "In Time": `Late: ${grp.lateCount}`,
-        "Late Time": `Absent: ${grp.absentCount}`,
-        Status: `Total: ${grp.items.length}`
-      });
-    }
+    const { fromDate, toDate, events, personGroups, lateCount, absentCount, isSinglePersonMode, singlePersonLabel } = data;
+    const rows = events.map((r, i) => ({
+      SL: i + 1,
+      Date: r.date,
+      ID: r.id,
+      Name: r.name,
+      Designation: r.designation,
+      Department: r.department,
+      "In Time": r.inTime,
+      "Late Time": r.lateTime,
+      Status: r.status.toUpperCase(),
+      Remarks: r.remarks || ""
+    }));
     rows.push({});
     rows.push({
-      SL: "Grand Summary",
+      SL: "Summary",
       Date: `${formatDateDDMMYYYY(fromDate)} - ${formatDateDDMMYYYY(toDate)}`,
       Name: isSinglePersonMode ? singlePersonLabel : `All (${personGroups.length} Persons)`,
       "In Time": `Total Late: ${lateCount}`,
       "Late Time": `Total Absent: ${absentCount}`
     });
 
-    const suffix = isSinglePersonMode ? "_Single_Person" : "_Person_Wise";
+    const suffix = isSinglePersonMode ? "_Single_Person" : "_Sheet_Order";
     downloadExcel(rows, `Late_Absent_Pattern${suffix}_${fromDate}_to_${toDate}.xlsx`);
   }
 
@@ -2534,7 +2518,7 @@
       return;
     }
 
-    const { fromDate, toDate, personGroups, lateCount, absentCount, isSinglePersonMode, singlePersonLabel } = data;
+    const { fromDate, toDate, events, personGroups, lateCount, absentCount, isSinglePersonMode, singlePersonLabel } = data;
     const logoInfo = await loadLogoDataUrl();
     const printedAtText = formatPrintTimestamp(new Date());
     const { jsPDF } = window.jspdf;
@@ -2569,37 +2553,12 @@
       doc.addImage(logoInfo.dataUrl, "PNG", pageWidth - rightMargin - drawW, 10.5, drawW, drawH);
     }
 
-    const bodyRows = [];
-    const rowMeta = [];
-    let sl = 0;
-
-    if (!personGroups.length) {
-      bodyRows.push(["—", "—", "—", "No Late or Absent records in selected period", "", "", "", "", "", ""]);
-      rowMeta.push({ type: "empty" });
-    } else {
-      personGroups.forEach((grp, gIdx) => {
-        bodyRows.push([{
-          content: `${gIdx + 1}. ${grp.name} (${grp.id}) — ${grp.designation}  |  Late: ${grp.lateCount}  |  Absent: ${grp.absentCount}`,
-          colSpan: 10
-        }]);
-        rowMeta.push({ type: "groupHeader" });
-
-        for (const r of grp.items) {
-          sl++;
-          bodyRows.push([
-            String(sl), r.date, r.id, r.name, r.designation, r.department,
-            r.inTime, r.lateTime, r.status.toUpperCase(), r.remarks || ""
-          ]);
-          rowMeta.push({ type: "item", status: r.status });
-        }
-
-        bodyRows.push([{
-          content: `Subtotal for ${grp.name}: Late = ${grp.lateCount}  |  Absent = ${grp.absentCount}  |  Total = ${grp.items.length}`,
-          colSpan: 10
-        }]);
-        rowMeta.push({ type: "subtotal" });
-      });
-    }
+    const bodyRows = events.length
+      ? events.map((r, i) => [
+          String(i + 1), r.date, r.id, r.name, r.designation, r.department,
+          r.inTime, r.lateTime, r.status.toUpperCase(), r.remarks || ""
+        ])
+      : [["—", "—", "—", "No Late or Absent records in selected period", "", "", "", "", "", ""]];
 
     doc.autoTable({
       startY: 27.5,
@@ -2607,8 +2566,8 @@
       body: bodyRows,
       styles: {
         font: "helvetica",
-        fontSize: 7.3,
-        cellPadding: 1.2,
+        fontSize: 7.4,
+        cellPadding: 1.25,
         fillColor: [255, 255, 255],
         textColor: [15, 23, 42],
         lineColor: [148, 163, 184],
@@ -2621,48 +2580,51 @@
         fontStyle: "bold"
       },
       didParseCell: function (hookData) {
-        if (hookData.section === "body" && rowMeta[hookData.row.index]) {
-          const meta = rowMeta[hookData.row.index];
-          if (meta.type === "groupHeader") {
-            hookData.cell.styles.fillColor = [226, 232, 240];
+        if (hookData.section === "body" && events[hookData.row.index]) {
+          const st = events[hookData.row.index].status;
+          if (st === "absent") {
+            hookData.cell.styles.fillColor = [220, 38, 38];
+            hookData.cell.styles.textColor = [255, 255, 255];
+            hookData.cell.styles.fontStyle = "bold";
+          } else if (st === "late") {
+            hookData.cell.styles.fillColor = [250, 204, 21];
             hookData.cell.styles.textColor = [15, 23, 42];
             hookData.cell.styles.fontStyle = "bold";
-          } else if (meta.type === "subtotal") {
-            hookData.cell.styles.fillColor = [248, 250, 252];
-            hookData.cell.styles.textColor = [15, 23, 42];
-            hookData.cell.styles.fontStyle = "bold";
-          } else if (meta.type === "item") {
-            if (meta.status === "absent") {
-              hookData.cell.styles.fillColor = [220, 38, 38];
-              hookData.cell.styles.textColor = [255, 255, 255];
-              hookData.cell.styles.fontStyle = "bold";
-            } else if (meta.status === "late") {
-              hookData.cell.styles.fillColor = [250, 204, 21];
-              hookData.cell.styles.textColor = [15, 23, 42];
-              hookData.cell.styles.fontStyle = "bold";
-            }
           }
         }
       },
-      margin: { left: leftMargin, right: rightMargin, top: 18, bottom: 22 }
+      margin: { left: leftMargin, right: rightMargin, top: 18, bottom: 36 }
     });
 
     const summaryLine = `Persons: ${personGroups.length}   |   Total Late: ${lateCount}   |   Total Absent: ${absentCount}`;
     let afterY = (doc.lastAutoTable && doc.lastAutoTable.finalY) ? doc.lastAutoTable.finalY + 5 : 38;
-    if (afterY > pageHeight - 22) { doc.addPage("a4", "portrait"); afterY = 18; }
+    if (afterY > pageHeight - 36) { doc.addPage("a4", "portrait"); afterY = 18; }
     drawInlineSummaryLineInPDF(doc, summaryLine, pageWidth, leftMargin, rightMargin, afterY);
 
     const totalPages = doc.internal.getNumberOfPages();
+    const nameText = "Md. Ibrahim Hossain";
     for (let p = 1; p <= totalPages; p++) {
       doc.setPage(p);
-      doc.setFont("arial", "normal");
-      doc.setFontSize(7.2);
-      doc.setTextColor(15, 23, 42);
+      const footerBottomAnchor = pageHeight - 13.5;
+      if (p === totalPages) {
+        doc.setFont("arial", "normal"); doc.setFontSize(8.0); doc.setTextColor(71, 85, 105);
+        doc.text("Prepared by", leftMargin, footerBottomAnchor - 13.5);
+        doc.setFont("arial", "bold"); doc.setFontSize(8.6); doc.setTextColor(15, 23, 42);
+        doc.text(nameText, leftMargin, footerBottomAnchor - 9.4);
+        const nameWidth = doc.getTextWidth(nameText);
+        doc.setDrawColor(71, 85, 105); doc.setLineWidth(0.4);
+        doc.line(leftMargin, footerBottomAnchor - 7.6, leftMargin + nameWidth + 5, footerBottomAnchor - 7.6);
+        doc.setFont("arial", "normal"); doc.setFontSize(8.0); doc.setTextColor(30, 58, 138);
+        doc.text("Responsible Laboratory Chemist", leftMargin, footerBottomAnchor - 3.8);
+        doc.setFont("arial", "italic"); doc.setFontSize(7.2); doc.setTextColor(71, 85, 105);
+        doc.text("This document has been produced electronically and is valid without a signature.", leftMargin, footerBottomAnchor + 0.4);
+      }
+      doc.setFont("arial", "normal"); doc.setFontSize(7.2); doc.setTextColor(15, 23, 42);
       doc.text(`Printed: ${printedAtText}`, leftMargin, pageHeight - 7.2);
       doc.text(`Page ${p} of ${totalPages}`, pageWidth - rightMargin, pageHeight - 7.2, { align: "right" });
     }
 
-    const suffix = isSinglePersonMode ? "_Single_Person" : "_Person_Wise";
+    const suffix = isSinglePersonMode ? "_Single_Person" : "_Sheet_Order";
     doc.save(`Late_Absent_Pattern${suffix}_${fromDate}_to_${toDate}.pdf`);
   }
 
