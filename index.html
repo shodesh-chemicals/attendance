@@ -1121,7 +1121,7 @@
       </div>
 
       <div class="card" id="labourSection" style="display:none;">
-        <h2>Daily Labour Attendance List (Present &amp; Late Only — No Remarks)</h2>
+        <h2>Daily Labour Attendance List</h2>
         <div class="stats" id="labourStats"></div>
         <div class="table-responsive" id="labourTableWrap"></div>
       </div>
@@ -2065,7 +2065,6 @@
     let absentCount = 0;
     let leaveCount = 0;
 
-    // Merge saved days and any Friday weekend dates in range so Friday is always marked Weekend (Friday)
     const mergedDates = [...new Set([...dayKeys, ...weekendFridays])].sort();
 
     for (const d of mergedDates) {
@@ -2420,7 +2419,6 @@
       };
     }
 
-    // Separate structures for Office Staff and Daily Labour
     const staffPersonMap = new Map();
     const staffDeptMap = new Map();
     const staffDailyTrend = [];
@@ -2439,7 +2437,6 @@
       const isFri = isFridayISO(d);
       const shortLbl = `${d.slice(8, 10)}/${d.slice(5, 7)}${isFri ? "(F)" : ""}`;
 
-      // 1) Process Office Staff
       let sDayP = 0, sDayL = 0, sDayA = 0, sDayLv = 0;
       for (const rawR of (rec.staff || [])) {
         const r = sanitizeRowAttendanceConsistency(rawR);
@@ -2500,7 +2497,6 @@
         leave: sDayLv
       });
 
-      // 2) Process Daily Labour separately
       let lDayP = 0, lDayL = 0, lDayA = 0, lDayLv = 0;
       for (const rawR of (rec.labour || [])) {
         const r = sanitizeRowAttendanceConsistency(rawR);
@@ -2594,7 +2590,6 @@
     };
   }
 
-  /* High-contrast, large, thick-stroke chart renderers */
   function renderMonthlyTrendChart(canvas, data, isPrintMode) {
     if (!canvas || !data || !data.staffDailyTrend.length) return;
     const dpr = window.devicePixelRatio || 1;
@@ -2998,7 +2993,6 @@
         This report covers the period <strong>${escapeAttr(fromFmt)} to ${escapeAttr(toFmt)}</strong> (${data.spanInfo.totalDays} calendar days: <strong>${data.spanInfo.workingDays}</strong> non-Friday days and <strong>${data.spanInfo.fridayCount}</strong> Friday weekend(s): <strong>${escapeAttr(friListText)}</strong>; <strong>${data.dayKeys.length}</strong> saved attendance date(s)). In accordance with plant policy, <strong>Friday</strong> is automatically treated as a weekly holiday/weekend, and <strong>Office Staff</strong> and <strong>Daily Labour</strong> are reported in separate sections below. Generated on <strong>${escapeAttr(data.generatedAt)}</strong>.
       </div>
 
-      <!-- SECTION 1: OFFICE STAFF -->
       <div class="corp-section-banner">
         <div>
           <h3>Section 1: Office Staff Monthly Attendance</h3>
@@ -3129,7 +3123,6 @@
         </table>
       </div>
 
-      <!-- SECTION 2: DAILY LABOUR (SEPARATE PART) -->
       <div class="corp-section-banner labour-banner">
         <div>
           <h3>Section 2: Daily Labour Monthly Attendance (Separate)</h3>
@@ -3334,7 +3327,6 @@
 
     let curY = 28.5 + wrappedOverview.length * 3.8 + 2.5;
 
-    // Office Staff Section
     doc.setFont("arial", "bold");
     doc.setFontSize(9.0);
     doc.setTextColor(15, 23, 42);
@@ -3399,7 +3391,6 @@
       margin: { left: leftMargin, right: rightMargin, top: 18, bottom: 36 }
     });
 
-    // Separate Section 2: Daily Labour
     curY = (doc.lastAutoTable && doc.lastAutoTable.finalY) ? doc.lastAutoTable.finalY + 7 : curY + 20;
     if (curY + 22 > pageHeight - 36) { doc.addPage("a4", "portrait"); curY = 18; }
 
@@ -5146,12 +5137,13 @@
   function addNewProbationEmployee() {
     const id = document.getElementById("newEmpId").value.trim();
     const name = document.getElementById("newEmpName").value.trim();
-    const dept = document.getElementById("newEmpDept").value.trim();
-    const designation = document.getElementById("newEmpDesig").value.trim();
-    const doj = document.getElementById("newEmpDoj").value.trim();
-    if (!id || !name) { alert("Please enter at least Employee ID and Name."); return; }
+    const dept = document.getElementById("newEmpDept").value.trim() || "N/A";
+    const designation = document.getElementById("newEmpDesig").value.trim() || "N/A";
+    const doj = document.getElementById("newEmpDoj").value.trim() || formatTodayDisplay();
 
-    employeesList.push({ id, name, dept: dept || "General", designation: designation || "Staff", doj: doj || "—", status: "Probation" });
+    if (!id || !name) { alert("Please enter both ID and Name for the new probation employee."); return; }
+
+    employeesList.push({ id, name, dept, designation, doj, status: "Probation" });
     localStorage.setItem(EMPLOYEE_STORAGE_KEY, JSON.stringify(employeesList));
     document.getElementById("newEmpId").value = "";
     document.getElementById("newEmpName").value = "";
@@ -5159,6 +5151,7 @@
     document.getElementById("newEmpDesig").value = "";
     document.getElementById("newEmpDoj").value = "";
     document.getElementById("newEmpLos").value = "0y 0m 0d";
+
     activeEmployeeSubTab = "Probation";
     switchEmployeeSubTab("Probation");
     document.getElementById("employeeSaveMsg").textContent = `Added ${name} (${id}) to Probation Employees.`;
@@ -5166,15 +5159,14 @@
 
   function saveEmployeesData() {
     localStorage.setItem(EMPLOYEE_STORAGE_KEY, JSON.stringify(employeesList));
-    renderEmployeesSection();
-    document.getElementById("employeeSaveMsg").textContent = "All employee changes saved in this browser.";
+    document.getElementById("employeeSaveMsg").textContent = `Saved ${employeesList.length} employee records (LOS auto-updates daily from DOJ).`;
   }
 
   function resetEmployeesDefault() {
     employeesList = DEFAULT_EMPLOYEES.map(item => ({ ...item }));
     localStorage.setItem(EMPLOYEE_STORAGE_KEY, JSON.stringify(employeesList));
     renderEmployeesSection();
-    document.getElementById("employeeSaveMsg").textContent = "Employee list reset to default Permanent & Probation records.";
+    document.getElementById("employeeSaveMsg").textContent = "Reset employee directory to default list.";
   }
 
   function loadContacts() {
@@ -5187,10 +5179,12 @@
 
   function updateContactLabels() {
     const count = staffContacts.length;
+    const h2 = document.getElementById("contactHeadingTitle");
     const tabBtn = document.getElementById("tabContactsBtn");
-    const heading = document.getElementById("contactHeadingTitle");
+    const sub = document.getElementById("contactPrintSubtitle");
+    if (h2) h2.textContent = `Office Staff Contact Directory (${count} Staff)`;
     if (tabBtn) tabBtn.textContent = `Office Staff Contacts (${count})`;
-    if (heading) heading.textContent = `Office Staff Contact Directory (${count} Staff)`;
+    if (sub) sub.textContent = `174/4, Muradpur, Bandar, Narayanganj — Office Staff Contact Directory (${count} Staff)`;
   }
 
   function renderContactsTable() {
@@ -5225,45 +5219,54 @@
   }
 
   function addNewContact() {
-    const name = document.getElementById("newContactName").value.trim();
-    const dept = document.getElementById("newContactDept").value.trim() || "General";
-    const designation = document.getElementById("newContactDesig").value.trim() || "Staff";
-    const phone = document.getElementById("newContactPhone").value.trim() || "N/A";
-    const email = document.getElementById("newContactEmail").value.trim() || "N/A";
-    if (!name) { alert("Please enter Employee Name."); return; }
+    const nameInput = document.getElementById("newContactName");
+    const deptInput = document.getElementById("newContactDept");
+    const desigInput = document.getElementById("newContactDesig");
+    const phoneInput = document.getElementById("newContactPhone");
+    const emailInput = document.getElementById("newContactEmail");
+
+    const name = nameInput.value.trim();
+    const dept = deptInput.value.trim() || "N/A";
+    const designation = desigInput.value.trim() || "N/A";
+    const phone = phoneInput.value.trim() || "N/A";
+    const email = emailInput.value.trim() || "N/A";
+
+    if (!name) { alert("Please enter Employee Name."); nameInput.focus(); return; }
 
     staffContacts.push({ name, dept, designation, phone, email });
     localStorage.setItem(CONTACT_STORAGE_KEY, JSON.stringify(staffContacts));
-    document.getElementById("newContactName").value = "";
-    document.getElementById("newContactDept").value = "";
-    document.getElementById("newContactDesig").value = "";
-    document.getElementById("newContactPhone").value = "";
-    document.getElementById("newContactEmail").value = "";
+
+    nameInput.value = "";
+    deptInput.value = "";
+    desigInput.value = "";
+    phoneInput.value = "";
+    emailInput.value = "";
+
     switchContactSubTab("list");
     renderContactsTable();
-    document.getElementById("contactSaveMsg").textContent = `Added ${name} (${staffContacts.length} total contacts saved).`;
+    document.getElementById("contactSaveMsg").textContent = `Added ${name} to contact list (Total: ${staffContacts.length}).`;
   }
 
   function deleteContact(index) {
     if (!staffContacts[index]) return;
-    const removedName = staffContacts[index].name;
+    const name = staffContacts[index].name;
     staffContacts.splice(index, 1);
     localStorage.setItem(CONTACT_STORAGE_KEY, JSON.stringify(staffContacts));
     renderContactsTable();
-    document.getElementById("contactSaveMsg").textContent = `Removed ${removedName} (${staffContacts.length} contacts remaining).`;
+    document.getElementById("contactSaveMsg").textContent = `Deleted ${name} from contact list (Total: ${staffContacts.length}).`;
   }
 
   function saveContactsData() {
     localStorage.setItem(CONTACT_STORAGE_KEY, JSON.stringify(staffContacts));
-    renderContactsTable();
-    document.getElementById("contactSaveMsg").textContent = `Office staff contact directory (${staffContacts.length} staff) saved in this browser.`;
+    updateContactLabels();
+    document.getElementById("contactSaveMsg").textContent = `Saved ${staffContacts.length} office staff contacts in this browser.`;
   }
 
   function resetContactsDefault() {
     staffContacts = DEFAULT_25_CONTACTS.map(item => ({ ...item }));
     localStorage.setItem(CONTACT_STORAGE_KEY, JSON.stringify(staffContacts));
     renderContactsTable();
-    document.getElementById("contactSaveMsg").textContent = "Reset contact directory to default 25 office staff.";
+    document.getElementById("contactSaveMsg").textContent = "Reset contact directory to default 25 staff.";
   }
 
   function printContactsSheet() {
@@ -5271,165 +5274,171 @@
     window.print();
   }
 
-  function norm(v) { return String(v || "").trim().toLowerCase(); }
-  function cleanId(v) { return String(v || "").replace(/\s+/g, "").trim().toLowerCase(); }
+  function escapeAttr(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/"/g, "&quot;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+  }
 
-  function formatTimeVal(v) {
-    if (v === null || v === undefined || v === "") return "00:00:00";
-    if (typeof v === "number") {
-      const totalSeconds = Math.round(v * 86400);
-      const hh = String(Math.floor(totalSeconds / 3600)).padStart(2, "0");
-      const mm = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, "0");
-      const ss = String(totalSeconds % 60).padStart(2, "0");
-      return `${hh}:${mm}:${ss}`;
+  function norm(v) { return String(v ?? "").trim().toLowerCase(); }
+
+  function parseCSV(text) {
+    const rows = [];
+    let row = [], cur = "", inQuotes = false;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i], next = text[i + 1];
+      if (inQuotes) {
+        if (ch === '"' && next === '"') { cur += '"'; i++; }
+        else if (ch === '"') inQuotes = false;
+        else cur += ch;
+      } else {
+        if (ch === '"') inQuotes = true;
+        else if (ch === ",") { row.push(cur); cur = ""; }
+        else if (ch === "\r" && next === "\n") { row.push(cur); rows.push(row); row = []; cur = ""; i++; }
+        else if (ch === "\n" || ch === "\r") { row.push(cur); rows.push(row); row = []; cur = ""; }
+        else cur += ch;
+      }
     }
-    return String(v).trim();
+    if (cur.length > 0 || row.length > 0) { row.push(cur); rows.push(row); }
+    return rows.filter(r => r.some(cell => String(cell).trim() !== ""));
   }
 
-  function readSpreadsheet(file) {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        try {
-          const data = new Uint8Array(e.target.result);
-          const workbook = XLSX.read(data, { type: "array" });
-          const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-          const rows = XLSX.utils.sheet_to_json(firstSheet, { defval: "" });
-          resolve(rows);
-        } catch (err) {
-          reject(err);
-        }
-      };
-      reader.onerror = reject;
-      reader.readAsArrayBuffer(file);
-    });
-  }
-
-  function getField(row, candidates) {
-    const keys = Object.keys(row);
-    for (const c of candidates) {
-      const found = keys.find(k => k.trim().toLowerCase().replace(/\s+/g, "_") === c);
-      if (found !== undefined) return row[found];
+  async function readAttendanceFile(file) {
+    const lowerName = String(file.name || "").toLowerCase();
+    if (lowerName.endsWith(".xlsx") || lowerName.endsWith(".xls")) {
+      if (typeof XLSX === "undefined") {
+        throw new Error("Excel parser library failed to load. Please use CSV or check internet connection.");
+      }
+      const buffer = await file.arrayBuffer();
+      const workbook = XLSX.read(buffer, { type: "array" });
+      const firstSheetName = workbook.SheetNames[0];
+      const worksheet = workbook.Sheets[firstSheetName];
+      const matrix = XLSX.utils.sheet_to_json(worksheet, { header: 1, raw: false, defval: "" });
+      return matrix.filter(r => Array.isArray(r) && r.some(cell => String(cell).trim() !== ""));
     }
-    return "";
+    const text = await file.text();
+    return parseCSV(text);
   }
 
-  function normalizeRow(row) {
-    const rawId = String(getField(row, ["id", "emp_id", "employee_id", "user_id"])).trim();
-    const rawName = String(getField(row, ["name", "employee_name", "emp_name"])).trim();
-    const rawDesig = String(getField(row, ["designation", "desig", "post", "role"])).trim();
-    const rawDept = String(getField(row, ["department", "dept"])).trim();
-    const rawShift = String(getField(row, ["shift_name", "shift"])).trim();
-    const rawCompany = String(getField(row, ["company", "org", "organization"])).trim();
-    const rawLocation = String(getField(row, ["location", "site", "branch"])).trim();
-    const rawIn = formatTimeVal(getField(row, ["in_time", "in", "check_in", "punch_in"]));
-    const rawLate = formatTimeVal(getField(row, ["late_time", "late", "late_duration"]));
-    const rawStatus = String(getField(row, ["status", "attendance_status", "state"])).trim();
-    const rawRemarks = String(getField(row, ["remarks", "remark", "note", "notes"])).trim();
-
-    return sanitizeRowAttendanceConsistency({
-      ID: rawId, Name: rawName, Designation: rawDesig, Department: rawDept, Shift_Name: rawShift,
-      Company: rawCompany, Location: rawLocation, In_Time: rawIn, Late_Time: rawLate,
-      Status: rawStatus, Late_Considered: false, Absent_Approved: false, Remarks: rawRemarks
-    });
+  function rowsToObjects(rows) {
+    let headerIdx = -1;
+    for (let i = 0; i < rows.length; i++) {
+      const lowered = rows[i].map(c => norm(c));
+      if (lowered.includes("id") && lowered.includes("name") && lowered.includes("status")) { headerIdx = i; break; }
+    }
+    if (headerIdx === -1) return [];
+    const headers = rows[headerIdx].map(h => String(h).trim());
+    const result = [];
+    for (let i = headerIdx + 1; i < rows.length; i++) {
+      const r = rows[i];
+      const obj = {};
+      headers.forEach((h, idx) => { obj[h] = (r[idx] ?? "").toString().trim(); });
+      if (norm(obj.ID) || norm(obj.Name)) {
+        result.push(sanitizeRowAttendanceConsistency(obj));
+      }
+    }
+    return result;
   }
 
-  function isDailyLabour(row) {
-    const desig = norm(row.Designation);
-    const shift = norm(row.Shift_Name);
-    const dept = norm(row.Department);
-    const idClean = cleanId(row.ID);
-    const nameClean = norm(row.Name);
+  function isDailyLabour(rec) {
+    return norm(rec.Designation) === "daily labour" || norm(rec.Department) === "operation";
+  }
 
-    if (idClean === "sci670" || nameClean.includes("indrish")) return true;
-    if (idClean === "sci673" || nameClean.includes("habibur")) return true;
-    if (desig.includes("labour") || desig.includes("labor")) return true;
-    if (shift.includes("labour") || shift.includes("labor")) return true;
-    if (dept.includes("labour") || dept.includes("labor")) return true;
+  function isStaffExcluded(rec) {
+    const idNorm = norm(rec.ID).replace(/\s+/g, "");
+    const desigNorm = norm(rec.Designation);
+    const deptNorm = norm(rec.Department);
+    if (CROSS_UNIT_IDS.includes(idNorm)) return false;
+    if (desigNorm === "daily labour") return true;
+    if (deptNorm === "operation") return true;
+    if (desigNorm.includes("daily labour")) return true;
     return false;
   }
 
-  function isExcludedLocation(row) {
-    if (CROSS_UNIT_IDS.includes(cleanId(row.ID))) return false;
-    const loc = norm(row.Location);
-    const comp = norm(row.Company);
-    return loc.includes("dhaka") || comp.includes("dhaka");
+  function statusBadge(statusVal) {
+    const s = norm(statusVal);
+    if (s === "absent") return `<span class="badge badge-absent">ABSENT</span>`;
+    if (s === "late") return `<span class="badge badge-late">LATE</span>`;
+    if (s.includes("weekend")) return `<span class="weekend-tag">Weekend (Friday)</span>`;
+    return `<span class="badge">${escapeAttr(statusVal)}</span>`;
   }
 
-  function applyCrossUnitRules(row, sourceType) {
-    const idClean = cleanId(row.ID);
-    if (!CROSS_UNIT_IDS.includes(idClean)) return row;
-    const def = CROSS_UNIT_DEFAULTS[idClean];
-    const updated = {
-      ...row,
-      ID: row.ID || def.ID,
-      Name: row.Name || def.Name,
-      Designation: row.Designation || def.Designation,
-      Department: row.Department || def.Department,
-      Shift_Name: row.Shift_Name || def.Shift_Name,
-      Company: def.Company,
-      Location: def.Location
-    };
-    const st = norm(updated.Status);
-    if (sourceType === "dhaka" && (st === "absent" || st === "")) {
-      updated.Status = "present";
-      if (!updated.Remarks) updated.Remarks = "Present at Dhaka Office";
-    }
-    return sanitizeRowAttendanceConsistency(updated);
+  function formatPrintTimestamp(d) {
+    const dd = String(d.getDate()).padStart(2, "0");
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const yyyy = d.getFullYear();
+    const hh = String(d.getHours()).padStart(2, "0");
+    const min = String(d.getMinutes()).padStart(2, "0");
+    return `${dd}.${mm}.${yyyy} ${hh}:${min}`;
+  }
+
+  function drawInlineSummaryLineInPDF(doc, summaryText, pageWidth, leftMargin, rightMargin, yPos) {
+    const usableWidth = pageWidth - leftMargin - rightMargin;
+    doc.setFillColor(241, 245, 249);
+    doc.rect(leftMargin, yPos - 3.6, usableWidth, 5.6, "F");
+    doc.setFont("arial", "bold");
+    doc.setFontSize(7.8);
+    doc.setTextColor(15, 23, 42);
+    doc.text(summaryText, leftMargin + 2, yPos);
   }
 
   async function processFiles() {
     const plantInput = document.getElementById("plantFile");
     const dhakaInput = document.getElementById("dhakaFile");
     const reportDate = document.getElementById("reportDate").value || getTodayISO();
-    document.getElementById("reportDate").value = reportDate;
-    syncReportDateWeekendIndicator();
 
     if (!plantInput.files.length) {
-      alert("Please select the Narayanganj / Plant attendance file first.");
+      alert("Please select the Narayanganj / Plant CSV or XLSX file first.");
       return;
     }
 
-    const plantRaw = await readSpreadsheet(plantInput.files[0]);
-    let plantRows = plantRaw.map(normalizeRow).filter(r => r.ID || r.Name);
-    let dhakaRows = [];
+    const plantRows = await readAttendanceFile(plantInput.files[0]);
+    const plantRecords = rowsToObjects(plantRows);
+
+    let dhakaRecords = [];
     if (dhakaInput.files.length) {
-      const dhakaRaw = await readSpreadsheet(dhakaInput.files[0]);
-      dhakaRows = dhakaRaw.map(normalizeRow).filter(r => r.ID || r.Name);
+      const dhakaRows = await readAttendanceFile(dhakaInput.files[0]);
+      dhakaRecords = rowsToObjects(dhakaRows);
     }
 
-    plantRows = plantRows.filter(r => !isExcludedLocation(r));
-    const dhakaCrossRows = dhakaRows
-      .filter(r => CROSS_UNIT_IDS.includes(cleanId(r.ID)))
-      .map(r => applyCrossUnitRules(r, "dhaka"));
-
-    const dhakaFoundIds = new Set(dhakaCrossRows.map(r => cleanId(r.ID)));
-    plantRows = plantRows.map(r => {
-      const cId = cleanId(r.ID);
-      if (CROSS_UNIT_IDS.includes(cId) && dhakaFoundIds.has(cId)) return null;
-      return applyCrossUnitRules(r, "plant");
-    }).filter(Boolean);
-
-    for (const dRow of dhakaCrossRows) {
-      if (!plantRows.some(r => cleanId(r.ID) === cleanId(dRow.ID))) plantRows.push(dRow);
-    }
-
-    const staffList = [];
-    const labourList = [];
-
-    for (const r of plantRows) {
-      if (isDailyLabour(r)) {
-        const st = norm(r.Status);
-        if (st === "present" || st === "late") {
-          labourList.push(applyApprovedLeavesToRow({ ...r, Remarks: "" }, reportDate));
-        }
-      } else {
-        staffList.push(applyApprovedLeavesToRow({ ...r }, reportDate));
+    const staffMap = new Map();
+    for (const rec of plantRecords) {
+      if (!isStaffExcluded(rec)) {
+        const key = norm(rec.ID).replace(/\s+/g, "") || norm(rec.Name);
+        staffMap.set(key, applyApprovedLeavesToRow({ ...rec }, reportDate));
       }
     }
 
-    currentStaff = staffList;
-    currentLabour = labourList;
+    for (const targetId of CROSS_UNIT_IDS) {
+      const foundInDhaka = dhakaRecords.find(r => norm(r.ID).replace(/\s+/g, "") === targetId);
+      if (foundInDhaka) {
+        staffMap.set(targetId, applyApprovedLeavesToRow({ ...foundInDhaka }, reportDate));
+      } else if (!staffMap.has(targetId)) {
+        const fallback = CROSS_UNIT_DEFAULTS[targetId];
+        staffMap.set(targetId, applyApprovedLeavesToRow({
+          ID: fallback.ID,
+          Name: fallback.Name,
+          Designation: fallback.Designation,
+          Department: fallback.Department,
+          Shift_Name: fallback.Shift_Name,
+          In_Time: "",
+          Out_Time: "",
+          Late_Time: "",
+          Over_Time: "",
+          Status: "absent",
+          Remarks: "Not found in uploaded Dhaka file",
+          Company: fallback.Company,
+          Location: fallback.Location
+        }, reportDate));
+      }
+    }
+
+    currentStaff = Array.from(staffMap.values());
+    currentLabour = plantRecords
+      .filter(rec => isDailyLabour(rec))
+      .map(rec => applyApprovedLeavesToRow({ ...rec }, reportDate));
 
     renderStaff();
     renderLabour();
@@ -5440,30 +5449,21 @@
     document.getElementById("saveMsg").textContent = "";
   }
 
-  function statusBadge(status) {
-    const s = norm(status);
-    if (s === "absent") return `<span class="badge badge-absent">ABSENT</span>`;
-    if (s === "late") return `<span class="badge badge-late">LATE</span>`;
-    if (s.includes("weekend")) return `<span class="weekend-tag">${escapeAttr(status)}</span>`;
-    return `<span class="badge">${escapeAttr(status || "—")}</span>`;
-  }
-
   function renderStaff() {
-    const total = currentStaff.length;
     const present = currentStaff.filter(r => norm(r.Status) === "present").length;
     const late = currentStaff.filter(r => norm(r.Status) === "late").length;
     const absent = currentStaff.filter(r => norm(r.Status) === "absent").length;
-    const leave = currentStaff.filter(r => norm(r.Status).includes("casual") || norm(r.Status).includes("leave")).length;
-    const rDate = document.getElementById("reportDate")?.value || "";
-    const friBadge = rDate && isFridayISO(rDate) ? `<div class="stat-pill">★ Friday Weekend</div>` : "";
+    const leave = currentStaff.filter(r => {
+      const s = norm(r.Status);
+      return s !== "present" && s !== "late" && s !== "absent";
+    }).length;
 
     document.getElementById("staffStats").innerHTML = `
-      <div class="stat-pill">Total Staff: ${total}</div>
+      <div class="stat-pill">Total Staff: ${currentStaff.length}</div>
       <div class="stat-pill">Present: ${present}</div>
       <div class="stat-pill">Late: ${late}</div>
       <div class="stat-pill">Absent: ${absent}</div>
-      <div class="stat-pill">Casual Leave: ${leave}</div>
-      ${friBadge}
+      <div class="stat-pill">Leave / Other: ${leave}</div>
     `;
 
     let html = `
@@ -5473,18 +5473,18 @@
         </thead>
         <tbody>
     `;
-    currentStaff.forEach((r, idx) => {
+    currentStaff.forEach((r, i) => {
       html += `
         <tr>
-          <td>${idx + 1}</td>
+          <td>${i + 1}</td>
           <td class="col-id">${escapeAttr(r.ID)}</td>
           <td>${escapeAttr(r.Name)}</td>
           <td>${escapeAttr(r.Designation)}</td>
           <td>${escapeAttr(r.Department)}</td>
-          <td>${escapeAttr(r.In_Time)}</td>
-          <td>${escapeAttr(r.Late_Time)}</td>
+          <td>${escapeAttr(r.In_Time || "")}</td>
+          <td>${escapeAttr(r.Late_Time || "")}</td>
           <td>${statusBadge(r.Status)}</td>
-          <td><input type="text" class="remark-input" value="${escapeAttr(r.Remarks)}" placeholder="Write remark..." onchange="updateRemark('staff', ${idx}, this.value)" /></td>
+          <td><input type="text" class="remark-input" value="${escapeAttr(r.Remarks || "")}" placeholder="Enter remark..." onchange="updateRemark('staff', ${i}, this.value)" /></td>
         </tr>
       `;
     });
@@ -5495,31 +5495,34 @@
   function renderLabour() {
     const present = currentLabour.filter(r => norm(r.Status) === "present").length;
     const late = currentLabour.filter(r => norm(r.Status) === "late").length;
+    const absent = currentLabour.filter(r => norm(r.Status) === "absent").length;
 
     document.getElementById("labourStats").innerHTML = `
-      <div class="stat-pill">Total Shown (Present &amp; Late): ${currentLabour.length}</div>
+      <div class="stat-pill">Total Daily Labour: ${currentLabour.length}</div>
       <div class="stat-pill">Present: ${present}</div>
       <div class="stat-pill">Late: ${late}</div>
+      <div class="stat-pill">Absent: ${absent}</div>
     `;
 
     let html = `
       <table>
         <thead>
-          <tr><th>SL</th><th class="col-id">ID</th><th>Name</th><th>Designation</th><th>Department</th><th>In Time</th><th>Late Time</th><th>Status</th></tr>
+          <tr><th>SL</th><th class="col-id">ID</th><th>Name</th><th>Designation</th><th>Department</th><th>In Time</th><th>Late Time</th><th>Status</th><th>Remarks</th></tr>
         </thead>
         <tbody>
     `;
-    currentLabour.forEach((r, idx) => {
+    currentLabour.forEach((r, i) => {
       html += `
         <tr>
-          <td>${idx + 1}</td>
+          <td>${i + 1}</td>
           <td class="col-id">${escapeAttr(r.ID)}</td>
           <td>${escapeAttr(r.Name)}</td>
           <td>${escapeAttr(r.Designation)}</td>
           <td>${escapeAttr(r.Department)}</td>
-          <td>${escapeAttr(r.In_Time)}</td>
-          <td>${escapeAttr(r.Late_Time)}</td>
+          <td>${escapeAttr(r.In_Time || "")}</td>
+          <td>${escapeAttr(r.Late_Time || "")}</td>
           <td>${statusBadge(r.Status)}</td>
+          <td><input type="text" class="remark-input" value="${escapeAttr(r.Remarks || "")}" placeholder="Enter remark..." onchange="updateRemark('labour', ${i}, this.value)" /></td>
         </tr>
       `;
     });
@@ -5529,56 +5532,46 @@
 
   function updateRemark(type, index, val) {
     if (type === "staff" && currentStaff[index]) currentStaff[index].Remarks = val;
-  }
-
-  function escapeAttr(str) {
-    return String(str || "")
-      .replace(/&/g, "&amp;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#39;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;");
+    if (type === "labour" && currentLabour[index]) currentLabour[index].Remarks = val;
   }
 
   function saveDailyData() {
-    const dateVal = document.getElementById("reportDate").value || getTodayISO();
+    const reportDate = document.getElementById("reportDate").value || getTodayISO();
     const storageKey = "attendance_records_v1";
     const allSaved = JSON.parse(localStorage.getItem(storageKey) || "{}");
+    const existingDay = allSaved[reportDate] || {};
 
     const cleanStaff = currentStaff.map(r => {
-      const { _autoLeaveSynced, ...rest } = sanitizeRowAttendanceConsistency(r);
-      return rest;
-    });
-    const cleanLabour = currentLabour.map(r => {
-      const { Remarks, _autoLeaveSynced, ...rest } = sanitizeRowAttendanceConsistency(r);
-      return rest;
+      const sRow = sanitizeRowAttendanceConsistency(r);
+      const prevMatch = (existingDay.staff || []).find(p => normalizeEmpKey(p.ID, p.Name) === normalizeEmpKey(sRow.ID, sRow.Name));
+      return {
+        ...sRow,
+        Late_Considered: norm(sRow.Status) === "late" ? Boolean(sRow.Late_Considered || (prevMatch && norm(prevMatch.Status) === "late" && prevMatch.Late_Considered)) : false,
+        Absent_Approved: norm(sRow.Status) === "absent" ? Boolean(sRow.Absent_Approved || (prevMatch && norm(prevMatch.Status) === "absent" && prevMatch.Absent_Approved)) : false
+      };
     });
 
-    allSaved[dateVal] = { date: dateVal, staff: cleanStaff, labour: cleanLabour };
+    const cleanLabour = currentLabour.map(r => {
+      const lRow = sanitizeRowAttendanceConsistency(r);
+      const prevMatch = (existingDay.labour || []).find(p => normalizeEmpKey(p.ID, p.Name) === normalizeEmpKey(lRow.ID, lRow.Name));
+      return {
+        ...lRow,
+        Late_Considered: norm(lRow.Status) === "late" ? Boolean(lRow.Late_Considered || (prevMatch && norm(prevMatch.Status) === "late" && prevMatch.Late_Considered)) : false,
+        Absent_Approved: norm(lRow.Status) === "absent" ? Boolean(lRow.Absent_Approved || (prevMatch && norm(prevMatch.Status) === "absent" && prevMatch.Absent_Approved)) : false
+      };
+    });
+
+    allSaved[reportDate] = { date: reportDate, staff: cleanStaff, labour: cleanLabour };
     localStorage.setItem(storageKey, JSON.stringify(allSaved));
-    refreshMonthDropdown();
-    document.getElementById("saveMsg").textContent = `Saved daily attendance for ${dateVal} (${formatDateDDMMYYYY(dateVal)}) in this browser.`;
+    populateMonthDropdown();
+    document.getElementById("saveMsg").textContent = `Saved attendance data for ${formatDateDDMMYYYY(reportDate)} in this browser.`;
   }
 
-  function buildExcelRows() {
-    const dateVal = document.getElementById("reportDate").value || getTodayISO();
-    const rows = [];
-    rows.push({ Section: "OFFICE STAFF" });
-    currentStaff.forEach((r, i) => {
-      rows.push({
-        Section: "Office Staff", SL: i + 1, Date: dateVal, ID: r.ID, Name: r.Name, Designation: r.Designation,
-        Department: r.Department, "In Time": r.In_Time, "Late Time": r.Late_Time, Status: r.Status, Remarks: r.Remarks || ""
-      });
-    });
-    rows.push({});
-    rows.push({ Section: "DAILY LABOUR (PRESENT & LATE ONLY)" });
-    currentLabour.forEach((r, i) => {
-      rows.push({
-        Section: "Daily Labour", SL: i + 1, Date: dateVal, ID: r.ID, Name: r.Name, Designation: r.Designation,
-        Department: r.Department, "In Time": r.In_Time, "Late Time": r.Late_Time, Status: r.Status
-      });
-    });
-    return rows;
+  function buildExcelRows(list, reportDate) {
+    return list.map((r, i) => ({
+      SL: i + 1, Date: formatDateDDMMYYYY(reportDate), ID: r.ID || "", Name: r.Name || "", Designation: r.Designation || "",
+      Department: r.Department || "", "In Time": r.In_Time || "", "Late Time": r.Late_Time || "", Status: r.Status || "", Remarks: r.Remarks || ""
+    }));
   }
 
   function downloadExcel(rows, filename) {
@@ -5590,8 +5583,11 @@
 
   function saveAndDownloadExcel() {
     saveDailyData();
-    const dateVal = document.getElementById("reportDate").value || getTodayISO();
-    downloadExcel(buildExcelRows(), `Daily_Attendance_${dateVal}.xlsx`);
+    const reportDate = document.getElementById("reportDate").value || getTodayISO();
+    const formattedDate = formatDateDDMMYYYY(reportDate);
+    downloadExcel(buildExcelRows(currentStaff, reportDate), `Office_Staff_Attendance_List_${formattedDate}.xlsx`);
+    downloadExcel(buildExcelRows(currentLabour, reportDate), `Daily_Labour_Attendance_List_${formattedDate}.xlsx`);
+    document.getElementById("saveMsg").textContent = `Saved data & downloaded both Excel files for ${formattedDate}.`;
   }
 
   function loadLogoDataUrl() {
@@ -5607,41 +5603,12 @@
           resolve({ dataUrl: canvas.toDataURL("image/png"), width: canvas.width, height: canvas.height });
         } catch (e) { resolve(null); }
       };
-      img.onerror = () => resolve(null);
+      img.onerror = function () { resolve(null); };
       img.src = "logo.png";
     });
   }
 
-  function formatPrintTimestamp(dt) {
-    const d = dt instanceof Date ? dt : new Date();
-    const dd = String(d.getDate()).padStart(2, "0");
-    const mm = String(d.getMonth() + 1).padStart(2, "0");
-    const yyyy = d.getFullYear();
-    let hours = d.getHours();
-    const mins = String(d.getMinutes()).padStart(2, "0");
-    const ampm = hours >= 12 ? "PM" : "AM";
-    hours = hours % 12;
-    if (hours === 0) hours = 12;
-    return `${dd}.${mm}.${yyyy} ${String(hours).padStart(2, "0")}:${mins} ${ampm}`;
-  }
-
-  function drawInlineSummaryLineInPDF(doc, summaryText, pageWidth, leftMargin, rightMargin, yPos) {
-    const boxWidth = pageWidth - leftMargin - rightMargin;
-    doc.setFillColor(241, 245, 249);
-    doc.rect(leftMargin, yPos, boxWidth, 6.2, "F");
-    doc.setFont("arial", "bold");
-    doc.setFontSize(7.8);
-    doc.setTextColor(15, 23, 42);
-    doc.text(summaryText, leftMargin + 2.5, yPos + 4.1);
-  }
-
-  async function saveAndDownloadPDF() {
-    saveDailyData();
-    const dateVal = document.getElementById("reportDate").value || getTodayISO();
-    const formattedDate = formatDateDDMMYYYY(dateVal);
-    const friTag = isFridayISO(dateVal) ? " [Friday - Weekly Holiday]" : "";
-    const logoInfo = await loadLogoDataUrl();
-    const printedAtText = formatPrintTimestamp(new Date());
+  async function generateAttendancePDF(list, reportDate, titleText, filePrefix, printedAtText, logoInfo) {
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
 
@@ -5649,27 +5616,70 @@
     const pageHeight = doc.internal.pageSize.getHeight();
     const leftMargin = 12;
     const rightMargin = 12;
+    const formattedDate = formatDateDDMMYYYY(reportDate);
+    const fullTitle = `${titleText} - ${formattedDate}`;
 
-    function drawPageHeader(pageTitleText) {
-      doc.setFont("helvetica", "bold"); doc.setFontSize(13); doc.setTextColor(15, 23, 42);
-      doc.text("Shodesh Chemical Industries", leftMargin, 14.3);
-      doc.setFont("arial", "normal"); doc.setFontSize(8.4); doc.setTextColor(71, 85, 105);
-      doc.text("174/4, Muradpur, Bandar, Narayanganj", leftMargin, 18.4);
-      doc.setFont("arial", "bold"); doc.setFontSize(9.5); doc.setTextColor(30, 58, 138);
-      doc.text(`${pageTitleText} — Date: ${formattedDate}${friTag}`, leftMargin, 22.8);
-      if (logoInfo && logoInfo.dataUrl) {
-        const boxMaxH = 16, boxMaxW = 38;
-        const ratio = logoInfo.width / logoInfo.height;
-        let drawH = boxMaxH, drawW = drawH * ratio;
-        if (drawW > boxMaxW) { drawW = boxMaxW; drawH = drawW / ratio; }
-        doc.addImage(logoInfo.dataUrl, "PNG", pageWidth - rightMargin - drawW, 10.5, drawW, drawH);
-      }
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(13.5);
+    doc.setTextColor(15, 23, 42);
+    doc.text("Shodesh Chemical Industries", leftMargin, 14.5);
+
+    doc.setFont("arial", "normal");
+    doc.setFontSize(8.5);
+    doc.setTextColor(71, 85, 105);
+    doc.text("174/4, Muradpur, Bandar, Narayanganj", leftMargin, 18.7);
+
+    doc.setFont("arial", "bold");
+    doc.setFontSize(9.8);
+    doc.setTextColor(30, 58, 138);
+    doc.text(fullTitle, leftMargin, 23.2);
+
+    if (logoInfo && logoInfo.dataUrl) {
+      const boxMaxH = 17, boxMaxW = 42;
+      const ratio = logoInfo.width / logoInfo.height;
+      let drawH = boxMaxH, drawW = drawH * ratio;
+      if (drawW > boxMaxW) { drawW = boxMaxW; drawH = drawW / ratio; }
+      doc.addImage(logoInfo.dataUrl, "PNG", pageWidth - rightMargin - drawW, 10.2, drawW, drawH);
     }
 
-    function drawPageFooter(pageNum, totalPages, isLastPage) {
+    const presentCount = list.filter(r => norm(r.Status) === "present").length;
+    const lateCount = list.filter(r => norm(r.Status) === "late").length;
+    const absentCount = list.filter(r => norm(r.Status) === "absent").length;
+
+    const bodyRows = list.map((r, i) => [
+      String(i + 1), r.ID || "", r.Name || "", r.Designation || "", r.Department || "",
+      r.In_Time || "", r.Late_Time || "", r.Status || "", r.Remarks || ""
+    ]);
+
+    doc.autoTable({
+      startY: 28,
+      head: [["SL", "ID", "Name", "Designation", "Department", "In Time", "Late Time", "Status", "Remarks"]],
+      body: bodyRows,
+      styles: { font: "helvetica", fontSize: 7.5, cellPadding: 1.25, fillColor: [255, 255, 255], textColor: [15, 23, 42], lineWidth: 0 },
+      headStyles: { font: "helvetica", fillColor: [219, 228, 240], textColor: [15, 23, 42], fontStyle: "bold" },
+      alternateRowStyles: { fillColor: [244, 247, 251] },
+      columnStyles: { 1: { cellWidth: "wrap" } },
+      didParseCell: function (hookData) {
+        if (hookData.section === "body" && hookData.column.index === 7) {
+          const val = norm(hookData.cell.raw);
+          if (val === "absent") { hookData.cell.styles.textColor = [220, 38, 38]; hookData.cell.styles.fontStyle = "bold"; }
+          else if (val === "late") { hookData.cell.styles.textColor = [180, 83, 9]; hookData.cell.styles.fontStyle = "bold"; }
+        }
+      },
+      margin: { left: leftMargin, right: rightMargin, top: 20, bottom: 36 }
+    });
+
+    const summaryLine = `Summary:   Total: ${list.length}   |   Present: ${presentCount}   |   Late: ${lateCount}   |   Absent: ${absentCount}`;
+    let afterTableY = (doc.lastAutoTable && doc.lastAutoTable.finalY) ? doc.lastAutoTable.finalY + 6 : 45;
+    if (afterTableY > pageHeight - 36) { doc.addPage("a4", "portrait"); afterTableY = 20; }
+    drawInlineSummaryLineInPDF(doc, summaryLine, pageWidth, leftMargin, rightMargin, afterTableY);
+
+    const totalPages = doc.internal.getNumberOfPages();
+    const nameText = "Md. Ibrahim Hossain";
+    for (let p = 1; p <= totalPages; p++) {
+      doc.setPage(p);
       const footerBottomAnchor = pageHeight - 13.5;
-      if (isLastPage) {
-        const nameText = "Md. Ibrahim Hossain";
+      if (p === totalPages) {
         doc.setFont("arial", "normal"); doc.setFontSize(8.0); doc.setTextColor(71, 85, 105);
         doc.text("Prepared by", leftMargin, footerBottomAnchor - 13.5);
         doc.setFont("arial", "bold"); doc.setFontSize(8.6); doc.setTextColor(15, 23, 42);
@@ -5684,157 +5694,98 @@
       }
       doc.setFont("arial", "normal"); doc.setFontSize(7.0); doc.setTextColor(30, 41, 59);
       doc.text(`Printed: ${printedAtText}`, leftMargin, pageHeight - 7.2);
-      doc.text(`Page ${pageNum} of ${totalPages}`, pageWidth - rightMargin, pageHeight - 7.2, { align: "right" });
+      doc.text(`Page ${p} of ${totalPages}`, pageWidth - rightMargin, pageHeight - 7.2, { align: "right" });
     }
 
-    drawPageHeader("Office Staff Attendance Report");
-    doc.autoTable({
-      startY: 27.5,
-      head: [["SL", "ID", "Name", "Designation", "Department", "In Time", "Late Time", "Status", "Remarks"]],
-      body: currentStaff.map((r, i) => [String(i + 1), r.ID, r.Name, r.Designation, r.Department, r.In_Time, r.Late_Time, r.Status, r.Remarks || ""]),
-      styles: { font: "helvetica", fontSize: 7.5, cellPadding: 1.2, fillColor: [255, 255, 255], textColor: [15, 23, 42], lineWidth: 0 },
-      headStyles: { font: "helvetica", fillColor: [219, 228, 240], textColor: [15, 23, 42], fontStyle: "bold" },
-      alternateRowStyles: { fillColor: [244, 247, 251] },
-      columnStyles: { 1: { cellWidth: "wrap" } },
-      didParseCell: function (hookData) {
-        if (hookData.section === "body" && hookData.column.index === 7) {
-          const val = norm(hookData.cell.raw);
-          if (val === "absent") { hookData.cell.styles.textColor = [220, 38, 38]; hookData.cell.styles.fontStyle = "bold"; }
-          else if (val === "late") { hookData.cell.styles.textColor = [180, 83, 9]; hookData.cell.styles.fontStyle = "bold"; }
-        }
-      },
-      margin: { left: leftMargin, right: rightMargin, top: 20, bottom: 20 }
-    });
-
-    const staffPresent = currentStaff.filter(r => norm(r.Status) === "present").length;
-    const staffLate = currentStaff.filter(r => norm(r.Status) === "late").length;
-    const staffAbsent = currentStaff.filter(r => norm(r.Status) === "absent").length;
-    const staffLeave = currentStaff.filter(r => norm(r.Status).includes("casual") || norm(r.Status).includes("leave")).length;
-    const staffSummaryLine = `Total Staff: ${currentStaff.length}   |   Present: ${staffPresent}   |   Late: ${staffLate}   |   Absent: ${staffAbsent}   |   Casual Leave: ${staffLeave}`;
-    let afterStaffY = (doc.lastAutoTable && doc.lastAutoTable.finalY) ? doc.lastAutoTable.finalY + 5 : 40;
-    if (afterStaffY > pageHeight - 26) { doc.addPage(); afterStaffY = 20; }
-    drawInlineSummaryLineInPDF(doc, staffSummaryLine, pageWidth, leftMargin, rightMargin, afterStaffY);
-
-    doc.addPage();
-    drawPageHeader("Daily Labour Attendance Report (Present & Late Only)");
-    doc.autoTable({
-      startY: 27.5,
-      head: [["SL", "ID", "Name", "Designation", "Department", "In Time", "Late Time", "Status"]],
-      body: currentLabour.map((r, i) => [String(i + 1), r.ID, r.Name, r.Designation, r.Department, r.In_Time, r.Late_Time, r.Status]),
-      styles: { font: "helvetica", fontSize: 7.5, cellPadding: 1.2, fillColor: [255, 255, 255], textColor: [15, 23, 42], lineWidth: 0 },
-      headStyles: { font: "helvetica", fillColor: [219, 228, 240], textColor: [15, 23, 42], fontStyle: "bold" },
-      alternateRowStyles: { fillColor: [244, 247, 251] },
-      columnStyles: { 1: { cellWidth: "wrap" } },
-      didParseCell: function (hookData) {
-        if (hookData.section === "body" && hookData.column.index === 7 && norm(hookData.cell.raw) === "late") {
-          hookData.cell.styles.textColor = [180, 83, 9]; hookData.cell.styles.fontStyle = "bold";
-        }
-      },
-      margin: { left: leftMargin, right: rightMargin, top: 20, bottom: 36 }
-    });
-
-    const labourPresent = currentLabour.filter(r => norm(r.Status) === "present").length;
-    const labourLate = currentLabour.filter(r => norm(r.Status) === "late").length;
-    const labourSummaryLine = `Total Labour Shown (Present & Late): ${currentLabour.length}   |   Present: ${labourPresent}   |   Late: ${labourLate}`;
-    let afterLabourY = (doc.lastAutoTable && doc.lastAutoTable.finalY) ? doc.lastAutoTable.finalY + 5 : 40;
-    if (afterLabourY > pageHeight - 36) { doc.addPage(); afterLabourY = 20; }
-    drawInlineSummaryLineInPDF(doc, labourSummaryLine, pageWidth, leftMargin, rightMargin, afterLabourY);
-
-    const totalPages = doc.internal.getNumberOfPages();
-    for (let p = 1; p <= totalPages; p++) {
-      doc.setPage(p);
-      drawPageFooter(p, totalPages, p === totalPages);
-    }
-    doc.save(`Daily_Attendance_${dateVal}.pdf`);
+    doc.save(`${filePrefix}_${formattedDate}.pdf`);
   }
 
-  function refreshMonthDropdown() {
+  async function saveAndDownloadPDF() {
+    saveDailyData();
+    const reportDate = document.getElementById("reportDate").value || getTodayISO();
+    const formattedDate = formatDateDDMMYYYY(reportDate);
+    const printedAtText = formatPrintTimestamp(new Date());
+    const logoInfo = await loadLogoDataUrl();
+
+    await generateAttendancePDF(currentStaff, reportDate, "Office Staff Attendance List", "Office_Staff_Attendance_List", printedAtText, logoInfo);
+    await generateAttendancePDF(currentLabour, reportDate, "Daily Labour Attendance List", "Daily_Labour_Attendance_List", printedAtText, logoInfo);
+
+    document.getElementById("saveMsg").textContent = `Saved data & downloaded both PDF reports for ${formattedDate}.`;
+  }
+
+  function populateMonthDropdown() {
     const allSaved = JSON.parse(localStorage.getItem("attendance_records_v1") || "{}");
     const months = [...new Set(Object.keys(allSaved).map(d => d.slice(0, 7)))].sort().reverse();
     const sel = document.getElementById("monthSelect");
-    const currentMonth = getCurrentMonthISO();
+    const curMonth = getCurrentMonthISO();
     if (!months.length) {
-      sel.innerHTML = `<option value="${currentMonth}">${currentMonth}</option>`;
+      sel.innerHTML = `<option value="${curMonth}">${curMonth} (No saved days yet)</option>`;
       return;
     }
     sel.innerHTML = months.map(m => `<option value="${m}">${m}</option>`).join("");
   }
 
   function renderMonthly() {
-    const month = document.getElementById("monthSelect").value;
+    const selectedMonth = document.getElementById("monthSelect").value;
     const allSaved = JSON.parse(localStorage.getItem("attendance_records_v1") || "{}");
-    const days = Object.keys(allSaved).filter(d => d.startsWith(month)).sort();
+    const days = Object.keys(allSaved).filter(d => d.startsWith(selectedMonth)).sort();
+    const fridaysInMonth = getWeekendDatesInRange(`${selectedMonth}-01`, `${selectedMonth}-31`);
 
     if (!days.length) {
-      document.getElementById("monthlyWrap").innerHTML = `<p class="note">No saved daily records found for ${month}.</p>`;
+      document.getElementById("monthlyWrap").innerHTML = `<p class="note">No saved daily records for ${selectedMonth}. Fridays in month: ${fridaysInMonth.length} (${fridaysInMonth.map(formatDateDDMMYYYY).join(", ") || "None"}).</p>`;
       return;
     }
 
     const summary = {};
     for (const d of days) {
-      for (const s of (allSaved[d].staff || [])) {
+      const rec = allSaved[d];
+      for (const s of (rec.staff || [])) {
         const cleanS = sanitizeRowAttendanceConsistency(s);
         const key = `${cleanS.ID}__${cleanS.Name}`;
-        if (!summary[key]) {
-          summary[key] = { id: cleanS.ID, name: cleanS.Name, designation: cleanS.Designation, present: 0, late: 0, absent: 0, casual: 0 };
-        }
+        if (!summary[key]) summary[key] = { ID: cleanS.ID, Name: cleanS.Name, Designation: cleanS.Designation, Department: cleanS.Department, present: 0, late: 0, absent: 0 };
         const st = norm(cleanS.Status);
         if (st === "present") summary[key].present++;
         else if (st === "late") summary[key].late++;
         else if (st === "absent") summary[key].absent++;
-        else if (st.includes("casual") || st.includes("leave")) summary[key].casual++;
       }
     }
 
-    const friDates = days.filter(d => isFridayISO(d)).map(formatDateDDMMYYYY);
-
-    let html = `<p class="note">Saved days in <strong>${month}</strong>: ${days.length} (${days.map(formatDateDDMMYYYY).join(", ")}) | Fridays in saved days: ${friDates.length ? friDates.join(", ") : "None"}</p>`;
-    html += `
-      <div class="table-responsive">
-        <table>
-          <thead>
-            <tr><th>SL</th><th class="col-id">ID</th><th>Name</th><th>Designation</th><th>Present</th><th>Late</th><th>Absent</th><th>Casual Leave</th></tr>
-          </thead>
-          <tbody>
-    `;
-    Object.values(summary).forEach((p, i) => {
-      html += `
-        <tr>
-          <td>${i + 1}</td>
-          <td class="col-id">${escapeAttr(p.id)}</td>
-          <td>${escapeAttr(p.name)}</td>
-          <td>${escapeAttr(p.designation)}</td>
-          <td>${p.present}</td>
-          <td>${p.late}</td>
-          <td>${p.absent}</td>
-          <td>${p.casual}</td>
-        </tr>
-      `;
+    const rows = Object.values(summary);
+    let html = `<p class="note">Saved days in <strong>${selectedMonth}</strong>: <strong>${days.length}</strong> (${days.map(formatDateDDMMYYYY).join(", ")}) | Fridays (Weekend): <strong>${fridaysInMonth.length}</strong></p>`;
+    html += `<table><thead><tr><th>SL</th><th class="col-id">ID</th><th>Name</th><th>Designation</th><th>Department</th><th>Present</th><th>Late</th><th>Absent</th></tr></thead><tbody>`;
+    rows.forEach((r, idx) => {
+      html += `<tr><td>${idx + 1}</td><td class="col-id">${escapeAttr(r.ID)}</td><td>${escapeAttr(r.Name)}</td><td>${escapeAttr(r.Designation)}</td><td>${escapeAttr(r.Department)}</td><td>${r.present}</td><td>${r.late}</td><td>${r.absent}</td></tr>`;
     });
-    html += `</tbody></table></div>`;
+    html += `</tbody></table>`;
     document.getElementById("monthlyWrap").innerHTML = html;
   }
 
   function clearSavedData() {
     localStorage.removeItem("attendance_records_v1");
-    refreshMonthDropdown();
-    document.getElementById("monthlyWrap").innerHTML = `<p class="note">Cleared saved browser attendance data.</p>`;
+    populateMonthDropdown();
+    document.getElementById("monthlyWrap").innerHTML = `<p class="note">Saved browser attendance data cleared.</p>`;
   }
 
-  document.getElementById("reportDate").value = getTodayISO();
-  syncReportDateWeekendIndicator();
-  document.getElementById("todayLabel").textContent = formatTodayDisplay();
-  loadEmployees();
-  loadContacts();
-  loadLeaveData();
-  refreshMonthDropdown();
-  renderMonthly();
-  updateContactLabels();
-  syncDailyLogDateRangeDefaults();
-  syncMonthlyReportDateRangeDefaults();
-  syncIndividualDateRangeDefaults();
-  syncPatternDateRangeDefaults();
-  applyAuthState();
+  (function init() {
+    applyAuthState();
+    document.getElementById("reportDate").value = getTodayISO();
+    syncReportDateWeekendIndicator();
+    document.getElementById("leaveFromDate").value = getTodayISO();
+    document.getElementById("leaveToDate").value = getTodayISO();
+    syncLeaveDaysPreview();
+    loadEmployees();
+    loadContacts();
+    loadLeaveData();
+    populateMonthDropdown();
+    renderMonthly();
+    populateLeaveEmployeeDropdown();
+    renderLeaveLogsTable();
+    renderLeaveBalancesTable();
+    syncDailyLogDateRangeDefaults();
+    syncMonthlyReportDateRangeDefaults();
+    syncIndividualDateRangeDefaults();
+    syncPatternDateRangeDefaults();
+  })();
 </script>
 </body>
 </html>
